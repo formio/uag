@@ -365,7 +365,7 @@ __metadata:
   resolution: "@formio/uag-claude@workspace:engines/claude"
   dependencies:
     "@anthropic-ai/sdk": "npm:1.16.0"
-    "@formio/uag-sdk": "npm:^2.0.2"
+    "@formio/uag-sdk": "npm:^2.1.0"
     chai: "npm:^6.3.0"
     mocha: "npm:^12.0.3"
   languageName: unknown
@@ -383,7 +383,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@formio/uag-engines@workspace:packages/engine-server"
   dependencies:
-    "@formio/uag-sdk": "npm:^2.0.2"
+    "@formio/uag-sdk": "npm:^2.1.0"
     "@modelcontextprotocol/sdk": "npm:1.32.2"
     chai: "npm:^6.3.0"
     debug: "npm:^4.4.3"
@@ -398,8 +398,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@formio/uag-gemini@workspace:engines/gemini"
   dependencies:
-    "@formio/uag-openai": "npm:^2.0.2"
-    "@formio/uag-sdk": "npm:^2.0.2"
+    "@formio/uag-openai": "npm:^2.1.0"
+    "@formio/uag-sdk": "npm:^2.1.0"
     chai: "npm:^6.3.0"
     mocha: "npm:^12.0.3"
   languageName: unknown
@@ -409,8 +409,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@formio/uag-grok@workspace:engines/grok"
   dependencies:
-    "@formio/uag-openai": "npm:^2.0.2"
-    "@formio/uag-sdk": "npm:^2.0.2"
+    "@formio/uag-openai": "npm:^2.1.0"
+    "@formio/uag-sdk": "npm:^2.1.0"
     chai: "npm:^6.3.0"
     mocha: "npm:^12.0.3"
   languageName: unknown
@@ -420,7 +420,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@formio/uag-jev@workspace:engines/jev"
   dependencies:
-    "@formio/uag-sdk": "npm:^2.0.2"
+    "@formio/uag-sdk": "npm:^2.1.0"
     "@typesafe-ai/sdk": "npm:0.7.0"
     chai: "npm:^6.3.0"
     mocha: "npm:^12.0.3"
@@ -435,25 +435,18 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@formio/uag-openai@npm:^2.0.2, @formio/uag-openai@workspace:engines/openai":
+"@formio/uag-openai@npm:^2.1.0, @formio/uag-openai@workspace:engines/openai":
   version: 0.0.0-use.local
   resolution: "@formio/uag-openai@workspace:engines/openai"
   dependencies:
-    "@formio/uag-sdk": "npm:^2.0.2"
+    "@formio/uag-sdk": "npm:^2.1.0"
     chai: "npm:^6.3.0"
     mocha: "npm:^12.0.3"
     openai: "npm:7.69.0"
   languageName: unknown
   linkType: soft
 
-"@formio/uag-sdk@npm:^2.0.2":
-  version: 2.0.2
-  resolution: "@formio/uag-sdk@npm:2.0.2"
-  checksum: 10/3cbe13fe9c33912d802256a8ec7229b2eb44d57011f581a0efe4ced67e77912c62f18a8c4b41a65c5d2fa76f134b85c965545ed1cf465c0b4cbac399a0521fdb
-  languageName: node
-  linkType: hard
-
-"@formio/uag-sdk@workspace:packages/engine-sdk":
+"@formio/uag-sdk@npm:^2.1.0, @formio/uag-sdk@workspace:packages/engine-sdk":
   version: 0.0.0-use.local
   resolution: "@formio/uag-sdk@workspace:packages/engine-sdk"
   dependencies:
@@ -470,7 +463,7 @@ __metadata:
     "@formio/appserver": "npm:^3.0.0"
     "@formio/core": "npm:2.9.2"
     "@formio/js": "npm:5.7.2"
-    "@formio/uag-sdk": "npm:^2.0.2"
+    "@formio/uag-sdk": "npm:^2.1.0"
     "@modelcontextprotocol/sdk": "npm:1.32.2"
     "@types/chai": "npm:^5.2.3"
     "@types/cors": "npm:^2.8.19"
