@@ -45,8 +45,9 @@ function runTaskActions(form: FormInterface, method?: string): { title?: string;
  * runs, and not through a method the task does not run on. The runner's own
  * save is not a client's, and is left alone.
  *
- * As `before:submission:<op>` hooks, these run after an update has loaded the
- * stored submission and before the request's data replaces it.
+ * As `before:submission:<op>` hooks, these change the submission that is
+ * saved: a create's, built from the request, and an update's, the stored
+ * submission with the request's data (the stored one is `req.previous`).
  */
 export function ownedFieldHooks() {
     const hook = (op: 'create' | 'update') => async (form: FormInterface) => {
@@ -55,20 +56,13 @@ export function ownedFieldHooks() {
             if ((req as any)[RUN_TASK_SAVE]) return next();
             const actions = runTaskActions(form);
             const tasks = new Set(tasksOf(form));
-            if (op === 'update') {
-                let body = req.body || {};
-                for (const { settings } of actions) {
-                    if (tasks.has(settings.task!)) body = withoutOwnedValues(form as any, settings.task!, body, req.submission || { data: {} });
-                }
-                req.body = body;
+            // On an update the owned values are the stored ones (`req.previous`); on a create there are none.
+            const stored = op === 'update' ? (req.previous || { data: {} }) : null;
+            let submission = req.submission || { data: {} };
+            for (const { settings } of actions) {
+                if (tasks.has(settings.task!)) submission = withoutOwnedValues(form as any, settings.task!, submission, stored);
             }
-            else {
-                let submission = req.submission || { data: {} };
-                for (const { settings } of actions) {
-                    if (tasks.has(settings.task!)) submission = withoutOwnedValues(form as any, settings.task!, submission);
-                }
-                req.submission = submission;
-            }
+            req.submission = submission;
             next();
         };
     };
