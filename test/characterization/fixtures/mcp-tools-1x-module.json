@@ -68,7 +68,7 @@
     {
       "name": "get_field_info",
       "title": "Get Field(s) Info",
-      "description": "Get detailed information about a specific field(s) that have been provided from the user. It is used to understand the properties, validation rules, and options of the specific field(s) the user has provided values for. This purpose of this tool is to provide detailed information for any field(s) (provided using the `field_paths` parameter) to help understand the structure and requirements of a form. PREREQUISITE: This tool should be called after the `get_form_fields` tool has been called AND once the user has provided some values for the provided fields.",
+      "description": "Get detailed information about a specific field(s) that have been provided from the user. It is used to understand the properties, validation rules, and options of the specific field(s) the user has provided values for. This purpose of this tool is to provide detailed information for any field(s) (provided using the `field_paths` parameter) to help understand the structure and requirements of a form. PREREQUISITE: This tool should be called after the `get_form_fields` tool has been called AND once the user has provided some values for the provided fields. Provide `form_data` with the data collected so far: the options of some fields depend on the values of other fields.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -90,6 +90,18 @@
           "parent_path": {
             "description": "The `data_path` of the parent component that contains nested components. Use this parameter if collecting data for fields within a specific nested component within a form. To find the `parent_path`, you can use the `get_field_info` tool, and use the `data_path` of any component that ****Has Nested Components**** = ✅ Yes. If not provided, the tool assumes data is being collected for the root form.",
             "type": "string"
+          },
+          "form_data": {
+            "default": {},
+            "description": "The current data collected so far for the whole form without any updates applied. Include ALL previously collected field data to maintain session state.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "description": "The `data_path` (or \"full path\") to a component's instance value within a form submission (e.g., \"customer.firstName\"). Use `get_form_fields` to find the `data_path` of this component."
+            },
+            "additionalProperties": {
+              "description": "The value collected for the field. The rules for the value is determined using the `get_form_fields` tool within the **Field Rules** section for this component type, and formatted according the the **Format** section of that component (if applicable). If a value already exists, and it is a string, then you can append/prepend to it to the existing value in the proper order (append/prepend) determined by the user response. If the value is not a string, then replace the value entirely."
+            }
           }
         },
         "required": [
