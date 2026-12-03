@@ -116,6 +116,12 @@ function layoutChildren(component: Component): Component[] | null {
     return null;
 }
 
+/** Whether a data path is below another: "customer.name" and "customer[0].name" are below "customer", "customerNotes" is not. */
+function isBelow(path: string, parent: string): boolean {
+    const rest = path.slice(parent.length);
+    return path.startsWith(parent) && (rest.startsWith('.') || rest.startsWith('['));
+}
+
 export class UAGFormInterface extends FormInterface implements FormflowForm {
     // Declared rather than initialized: FormInterface's constructor calls setForm(), which sets
     // these, and an initializer would run after it and reset them.
@@ -510,6 +516,10 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
             optional: { components: [], rules: {} }
         };
         const nestedPaths: string[] = [];
+        // The nested forms among them, and those holding a required field without a value:
+        // Form.io validates a nested form's fields whether or not the nested form is required.
+        const nestedForms = new Set<string>();
+        const incomplete = new Set<string>();
         const context = await this.process(submission, authInfo, null, null, [
             {
                 name: 'getFields',
@@ -518,25 +528,43 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
                     const { component, path, value, data } = context;
                     if (this.isNestedComponent(component)) {
                         // For nested components, we need to always have a value so that the child components
-                        // are added to the list of fields needing data.
-                        if (Utils.isComponentDataEmpty(component, data, path)) {
+                        // are added to the list of fields needing data. The value is checked on its own: given
+                        // the whole data, isComponentDataEmpty() looks for the values of the children of a
+                        // component within a nested form at the root ("address.data.street", not
+                        // "person.data.address.data.street"), and finds them empty.
+                        if (Utils.isComponentDataEmpty(component, { [component.key]: value }, component.key)) {
                             const emptyValue = this.getEmptyValue(component);
                             if (emptyValue !== null) {
                                 set(data, path, emptyValue);
                             }
                         }
                         nestedPaths.push(path);
+                        if (component.type === 'form') {
+                            nestedForms.add(path);
+                        }
                     }
                 },
                 postProcess: async (context: any) => {
                     const { component, path, value } = context;
 
-                    // Get the current nested path (if any).
-                    const nestedPath = nestedPaths?.length ? nestedPaths[nestedPaths.length - 1] : null;
-
-                    // If the nested path IS the nested component, then pop it off the stack and skip it.
-                    if (nestedPath === path) {
+                    // If the nested path IS the nested component, then pop it off the stack: its children are done.
+                    if (nestedPaths[nestedPaths.length - 1] === path) {
                         nestedPaths.pop();
+                    }
+
+                    // The nested component this component is within (if any).
+                    const nestedPath = nestedPaths.length ? nestedPaths[nestedPaths.length - 1] : null;
+                    const inNested = !!nestedPath && isBelow(path, nestedPath);
+
+                    // Whether this is a field to collect, required, and with a value. A nested form
+                    // with a required field still to collect is required, and has no value yet.
+                    const isField = this.inputComponent(component) && !component.scope?.conditionallyHidden;
+                    const required = !!component.validate?.required || incomplete.has(path);
+                    const emptyValue = this.getEmptyValue(component);
+                    const hasValue = !incomplete.has(path) &&
+                        (emptyValue === null ? componentHasValue(component, value) : !isEqual(value, emptyValue));
+                    if (isField && required && !hasValue && inNested && nestedForms.has(nestedPath!)) {
+                        incomplete.add(nestedPath!);
                     }
 
                     if (within) {
@@ -546,47 +574,48 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
                         }
                         if (typeof within === 'string') {
                             // Only paths below `within`: "customerNotes" is not within "customer".
-                            const rest = path.slice(within.length);
-                            if (path.startsWith(within) && (rest.startsWith('.') || rest.startsWith('['))) {
+                            if (isBelow(path, within)) {
                                 // The row of `within` itself, not of a table it sits in
                                 // ("outer[0].inner[3].x" is row 3 of "outer[0].inner").
-                                const indexMatch = rest.match(/^\[(\d+)\]/);
+                                const indexMatch = path.slice(within.length).match(/^\[(\d+)\]/);
                                 fieldInfo.rowIndex = indexMatch ? parseInt(indexMatch[1], 10) : 0;
                             }
                             else {
                                 // If within is a string, then it is a single path to limit components within (non-inclusive).
                                 return;
                             }
+                            // A component within a nested component below `within` is collected with that one.
+                            if (inNested && isBelow(nestedPath!, within)) {
+                                return;
+                            }
                         }
                     }
                     // If this is a component within the nested path, then skip it...
-                    else if (nestedPath && path.startsWith(nestedPath) && (path !== nestedPath)) {
+                    else if (inNested) {
                         return;
                     }
 
                     // Skip non-input components and conditionally hidden components.
-                    if (!this.inputComponent(component) || component.scope?.conditionallyHidden) {
+                    if (!isField) {
                         return;
                     }
 
                     // Increment the total field count regardless of whether it has a value or not.
                     fieldInfo.total++;
-                    if (component.validate?.required) {
+                    if (required) {
                         fieldInfo.totalRequired++;
                     }
 
                     // If the value is not empty, then we can skip this field.
-                    const emptyValue = this.getEmptyValue(component);
-                    const hasValue = emptyValue === null ? componentHasValue(component, value) : !isEqual(value, emptyValue);
                     if (hasValue) {
-                        if (component.validate?.required) {
+                        if (required) {
                             fieldInfo.totalRequiredCollected++;
                         }
                         return;
                     }
 
                     // Add the component info to the appropriate list.
-                    const criteria = component.validate?.required ? 'required' : 'optional';
+                    const criteria = required ? 'required' : 'optional';
                     // Rules are listed by type, but some depend on the component (its
                     // options source, multiple values, a survey's questions, a nested
                     // component's path): one that differs gets an entry of its own.
@@ -683,7 +712,7 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
      * @returns { Component | undefined } - The component at the specified path, or undefined if not found.
      */
     getComponent(path: string): Component | undefined {
-        return Utils.getComponent(this.form.components, path);
+        return Utils.getComponent(this.expandedForm.components, path);
     }
 
     /**
@@ -736,7 +765,7 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
         const uagData: UAGData = [];
         let prefix = '';
         let withinUAG = false;
-        Utils.eachComponentData(this.form?.components || [], data, (component, data, row, path) => {
+        Utils.eachComponentData(this.expandedForm?.components || [], data, (component, data, row, path) => {
             let value = get(data, path);
             if (component.key === 'uag' || withinUAG) {
                 withinUAG = true;

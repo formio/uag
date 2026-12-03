@@ -1,4 +1,4 @@
-import { AuthProvider, AuthProviderInterface, AuthRequest, ProjectInterface, SubmissionRequest } from "@formio/appserver";
+import { AuthProvider, AuthProviderInterface, AuthRequest, FormInterface, ProjectInterface, SubmissionRequest } from "@formio/appserver";
 import jwt from "jsonwebtoken";
 import { bearerOf, EngineRegistry, FormflowConfig, FormflowFileReader, FormflowForm, FormflowHost, FormflowTool, formflowAuthenticate, readScopedToken, ScopedTokenClaims, toolsForScope } from "./formflow";
 import { taskRunner } from './runner';
@@ -79,6 +79,17 @@ export class UAGProjectInterface extends ProjectInterface implements FormflowHos
             }));
         }
         return server;
+    }
+
+    /**
+     * A form, with the form it is processed with built (its nested forms' components, see
+     * FormInterface.processingForm): the MCP tools find fields by data path, through
+     * `expandedForm`, before they process anything. Built once, until a form is set again.
+     */
+    async getForm(nameOrId?: string): Promise<FormInterface | null> {
+        const form = await super.getForm(nameOrId);
+        await form?.processingForm();
+        return form;
     }
 
     addForm(form: Form, machineName: string): UAGFormInterface | undefined {
