@@ -3,6 +3,8 @@ import { escapeRegExp } from "lodash";
 import { ToolAnnotations } from "./annotations";
 import type { AuthRequest } from "@formio/appserver";
 import type { UAGProjectInterface } from "../UAGProjectInterface";
+import type { UncheckedValidation } from "../customValidation";
+import { ResponseTemplate } from "../template";
 
 /**
  * Escape a literal value so it can be carried in a `__regex` query parameter.
@@ -103,4 +105,18 @@ export type SearchQuery = {
     data_path: string;
     search_value: string;
     operator: string;
+}
+
+/**
+ * What a tool response carries about fields whose custom validation could not
+ * be run on the server: the fields, and the notice the built-in templates show
+ * (empty when there are none).
+ */
+export function uncheckedResponse(project: UAGProjectInterface, unchecked: UncheckedValidation[] = []) {
+    return {
+        unchecked,
+        uncheckedNotice: unchecked.length
+            ? (project.uagTemplate?.renderTemplate(ResponseTemplate.uncheckedValidations, { unchecked }) || '')
+            : ''
+    };
 }

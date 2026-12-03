@@ -10,7 +10,7 @@ The following data is being collected for the nested component **<%= parent.labe
 
 Use the `collect_field_data` tool to provide values for the remaining required fields for <%= parentLabel %>. You can collect multiple fields at once by providing an array of field updates.
 
-<%= dataSummary %>
+<%= dataSummary %><%= typeof uncheckedNotice === 'string' ? uncheckedNotice : '' %>
 
 **Next Steps**:
 1. Ask the user for any remaining required fields for <%= parentLabel %>.

@@ -141,6 +141,8 @@ Results are Markdown text in a single `text` content block, rendered from [respo
 
 Uploaded files and signatures are never put into a result as they are stored (a base64 upload would fill the model's context): in the submission data a result shows, a file is described as `{ "name", "type", "size" }`, a signature as `(signed)` and a sketch pad as `(a drawing)`. To read an uploaded document's text, call [`read_document`](#read_document).
 
+A field's custom validation (`validate.custom`) runs on the server, as Form.io runs it. One that cannot run there, such as one that calls the renderer's component instance (`instance.checkCode()`) or the browser, throws; Form.io logs that and accepts the value. The UAG tells the agent instead: by default (`CUSTOM_VALIDATION_ERRORS=report`), `collect_field_data`, `confirm_form_submission`, `submit_completed_form` and `submission_update` accept the value and add a "Custom validations not checked" section naming each such field that has a value, so the agent can tell the user it was not verified. With `CUSTOM_VALIDATION_ERRORS=invalid` (`customValidationErrors: 'invalid'` in a module's `config`), the field is invalid instead, with a message saying its validation could not be run on the server, and nothing is saved. The field list is also `unchecked` in each template's data, for templates of your own.
+
 All tools run with the caller's identity. A form the caller cannot access is still listed by `get_forms`, marked as having no access, and Form.io refuses the operations the caller is not permitted.
 
 ### Data paths and `form_data`

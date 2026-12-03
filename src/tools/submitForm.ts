@@ -1,6 +1,7 @@
 import { ResponseTemplate } from "../template";
 import { Submission } from "@formio/core";
-import { ToolInfo } from "./utils";
+import { ToolInfo, uncheckedResponse } from "./utils";
+import { collectUncheckedValidations } from "../customValidation";
 import { UAGProjectInterface } from "../UAGProjectInterface";
 import { FormFieldError, UAGFormInterface } from "../UAGFormInterface";
 import { defaultsDeep } from "lodash";
@@ -26,7 +27,10 @@ export const submitCompletedForm = async (project: UAGProjectInterface): Promise
             }
             try {
                 let submission = form.convertToSubmission(form_data);
-                const submitted: Submission | null = await form.submit(submission, extra.authInfo);
+                // The custom validations the save could not run, reported with its result.
+                const { result: submitted, unchecked } = await collectUncheckedValidations(
+                    () => form.submit(submission, extra.authInfo) as Promise<Submission | null>
+                );
                 if (submitted) {
                     // The submission save proxies to the Form.io server, and a rejection
                     // (e.g. failed validation) can come back through the save pipeline as
@@ -58,6 +62,7 @@ export const submitCompletedForm = async (project: UAGProjectInterface): Promise
                     dataSummary: project.uagTemplate?.renderTemplate(ResponseTemplate.collectedData, {
                         data: form.formatData(submission.data)
                     }),
+                    ...uncheckedResponse(project, unchecked)
                 });
             } catch (err: any) {
                 let errors: FormFieldError[] = [];

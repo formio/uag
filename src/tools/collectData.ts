@@ -1,6 +1,6 @@
 import { UAGProjectInterface } from "../UAGProjectInterface";
 import { ResponseTemplate } from "../template";
-import { ToolInfo, DataUpdate } from "./utils";
+import { ToolInfo, DataUpdate, uncheckedResponse } from "./utils";
 import { UAGFormInterface } from "../UAGFormInterface";
 import { defaultsDeep } from "lodash";
 import { SchemaBuilder } from "./SchemaBuilder";
@@ -66,7 +66,8 @@ export const collectData = async (project: UAGProjectInterface): Promise<ToolInf
                     rowIndex: fields.rowIndex,
                     dataSummary: project.uagTemplate?.renderTemplate(ResponseTemplate.collectedData, {
                         data: form.formatData(submission.data)
-                    })
+                    }),
+                    ...uncheckedResponse(project, fields.unchecked)
                 });
             }
 
@@ -84,7 +85,8 @@ export const collectData = async (project: UAGProjectInterface): Promise<ToolInf
                 progress: {
                     collected: Object.keys(form_data).length,
                     total: fields.total
-                }
+                },
+                ...uncheckedResponse(project, fields.unchecked)
             });
         }
     });
