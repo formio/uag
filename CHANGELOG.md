@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Needs `@formio/appserver` 3.0.0 or later**, which brings `@formio/appserver-core` 3.0.1 or later. `new UAGServer()` throws, naming the installed version, when the core `@formio/appserver` loads is older. Applications that embed the UAG upgrade `@formio/appserver` with it.
+- **A module's `before` hooks change `req.submission`**, the submission that is saved. `req.body` is the request as the client sent it, and is frozen while a form's hooks run: a hook that replaces it fails the request with a `500`. On an update, `req.submission` is the stored submission with the request's data applied, and the stored one is `req.previous`. A hook that changed `req.body` to change what is saved now changes `req.submission` instead (see [Modules](./demo/content/developers/modules.md#hooks)).
+- Dependencies are updated, among them `@formio/core` 2.9.2, `@anthropic-ai/sdk` 1.16.0, `openai` 7.69.0 and `mongodb` 7.9.1, and `yarn install --immutable` works again.
+
 ## 2.0.2
 
 ### Fixed

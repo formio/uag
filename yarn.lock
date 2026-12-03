@@ -224,11 +224,11 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@formio/appserver-core@npm:^2.26.4":
-  version: 2.26.4
-  resolution: "@formio/appserver-core@npm:2.26.4"
+"@formio/appserver-core@npm:^3.0.0":
+  version: 3.0.1
+  resolution: "@formio/appserver-core@npm:3.0.1"
   dependencies:
-    "@formio/core": "npm:2.9.0"
+    "@formio/core": "npm:2.9.2"
     "@formio/node-fetch-http-proxy": "npm:^1.2.0"
     "@formio/vm": "npm:2.3.1"
     async: "npm:^3.2.6"
@@ -237,39 +237,38 @@ __metadata:
     dayjs: "npm:^1.11.23"
     debug: "npm:^4.4.3"
     express: "npm:^5.3.0"
-    fast-json-patch: "npm:^3.1.1"
+    fast-json-patch: "npm:^3.1.2"
     inputmask: "npm:5.0.9"
-    jose: "npm:6.2.15"
+    jose: "npm:6.2.19"
     json-logic-js: "npm:^2.0.5"
     jsonwebtoken: "npm:^9.0.3"
     lodash: "npm:^4.18.1"
     moment: "npm:^2.31.0"
     node-cache: "npm:^5.1.2"
-    nodemailer: "npm:^10.3.1"
+    nodemailer: "npm:^10.6.3"
     nunjucks: "npm:^3.2.4"
     oidc-client-ts: "npm:^3.5.0"
     resolve: "npm:^1.22.14"
-    statuses: "npm:^2.0.2"
     xss: "npm:^1.0.17"
-  checksum: 10/72551c5ca11210d2570966b3ee8b80c715316b8f8c4717dc254976852eaa08d15afe5db81be36402343e07c1c19c8a33debc2abe4018b6879ceb7e1c949193f3
+  checksum: 10/fbeccfcf3c6dd55e9425e32e6d550e04fc570f2f1562ae93e5eb6d291ae8dbb5761a9d335f2139164739845dd42b6580f5ae0ee75fbb23d6149ad3263078b1d2
   languageName: node
   linkType: hard
 
-"@formio/appserver@npm:^2.26.4":
-  version: 2.26.4
-  resolution: "@formio/appserver@npm:2.26.4"
+"@formio/appserver@npm:^3.0.0":
+  version: 3.0.0
+  resolution: "@formio/appserver@npm:3.0.0"
   dependencies:
-    "@formio/appserver-core": "npm:^2.26.4"
-    "@formio/core": "npm:2.9.0"
+    "@formio/appserver-core": "npm:^3.0.0"
+    "@formio/core": "npm:2.9.2"
     async: "npm:^3.2.6"
     bcryptjs: "npm:^3.0.3"
     debug: "npm:^4.4.3"
-    dotenv: "npm:^18.0.9"
+    dotenv: "npm:^18.0.10"
     express: "npm:^5.3.0"
     jsonwebtoken: "npm:^9.0.3"
     lodash: "npm:^4.18.1"
-    mongodb: "npm:^7.8.0"
-  checksum: 10/5fa03d393d3b390846616b233c7b8db3722c6eb979f08b557e4ade7d6eaa96a8c213fae751348666d93965c97fd2396094545f01f3d9702ce376477f157fc595
+    mongodb: "npm:^7.9.1"
+  checksum: 10/e4bd9cf692bc07e8f304ce2bf4750364dc8650fb63fa8911da08a4b38a923c026bc52b153cfa50107f7a6ed94790da4854d6d86d885a4740be0822fe150335dd
   languageName: node
   linkType: hard
 
@@ -277,25 +276,6 @@ __metadata:
   version: 4.0.6
   resolution: "@formio/bootstrap@npm:4.0.6"
   checksum: 10/62179229d084526d4f1edcfac14ff70814f6636fe39f5459548eb987db7067d474889c38adc4564f4019a6c7f7b920fc1b60e235ece58e171d6ac9519afb61e6
-  languageName: node
-  linkType: hard
-
-"@formio/core@npm:2.9.0":
-  version: 2.9.0
-  resolution: "@formio/core@npm:2.9.0"
-  dependencies:
-    browser-cookies: "npm:^1.2.0"
-    core-js: "npm:^3.39.0"
-    dayjs: "npm:^1.11.12"
-    dompurify: "npm:^3.4.13"
-    eventemitter3: "npm:^5.0.0"
-    fast-json-patch: "npm:^3.1.1"
-    fetch-ponyfill: "npm:^7.1.0"
-    inputmask: "npm:5.0.9"
-    json-logic-js: "npm:^2.0.5"
-    lodash: "npm:^4.17.23"
-    moment: "npm:^2.29.4"
-  checksum: 10/186021edabf0889ffde0d9efac3056e4c60e43da03fa56799e14eb59710cf72b4f2cdc8badbba4d5405ff200dfb74eb8b5c5f6ad2dda15e1070d32adfb60d339
   languageName: node
   linkType: hard
 
@@ -487,7 +467,7 @@ __metadata:
   resolution: "@formio/uag@workspace:."
   dependencies:
     "@anthropic-ai/sdk": "npm:^1.16.0"
-    "@formio/appserver": "npm:^2.26.4"
+    "@formio/appserver": "npm:^3.0.0"
     "@formio/core": "npm:2.9.2"
     "@formio/js": "npm:5.7.2"
     "@formio/uag-sdk": "npm:^2.0.2"
@@ -2016,15 +1996,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dotenv@npm:^18.0.9":
-  version: 18.0.9
-  resolution: "dotenv@npm:18.0.9"
-  bin:
-    dotenv: dist/index.cjs
-  checksum: 10/585a2667f55791c4eb854114d56af8dc26fc4f936b829cbd1974e42e74218a98158cbf0d495e1eec517e5dac9a425902cc16646a86a18a077d2cd403a5552dcc
-  languageName: node
-  linkType: hard
-
 "downloadjs@npm:^1.4.7":
   version: 1.4.7
   resolution: "downloadjs@npm:1.4.7"
@@ -2361,6 +2332,13 @@ __metadata:
   version: 3.1.1
   resolution: "fast-json-patch@npm:3.1.1"
   checksum: 10/3e56304e1c95ad1862a50e5b3f557a74c65c0ff2ba5b15caab983b43e70e86ddbc5bc887e9f7064f0aacfd0f0435a29ab2f000fe463379e72b906486345e6671
+  languageName: node
+  linkType: hard
+
+"fast-json-patch@npm:^3.1.2":
+  version: 3.1.2
+  resolution: "fast-json-patch@npm:3.1.2"
+  checksum: 10/cde213746a3a306e1b775f87a65c5f3fa26a8ed4f8da99ac6d9dd76abe418328c07661118d9bf4bf9e9f2a19a49aa0ec5f08cc352402400e30ed27a5733836b2
   languageName: node
   linkType: hard
 
@@ -2865,10 +2843,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"jose@npm:6.2.15":
-  version: 6.2.15
-  resolution: "jose@npm:6.2.15"
-  checksum: 10/57ea834a3aae6612b603dc04e5e068dabf1582934ffc759f004a0c654632bec06e6184aee73246157d03fb56179d50ac4e5c56ad02cf939086ef888ae8d8ebec
+"jose@npm:6.2.19":
+  version: 6.2.19
+  resolution: "jose@npm:6.2.19"
+  checksum: 10/b6a669da4a09c50d3253a6489be48a83bd2438c360b14592d018dcbf4434f7a70c1c316aebd4508b9e7b8889cc12c62e07564af82e0c241b96ef2c40b27ef221
   languageName: node
   linkType: hard
 
@@ -3418,40 +3396,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"mongodb@npm:^7.8.0":
-  version: 7.8.0
-  resolution: "mongodb@npm:7.8.0"
-  dependencies:
-    "@mongodb-js/saslprep": "npm:^1.5.0"
-    bson: "npm:^7.3.2"
-    mongodb-connection-string-url: "npm:^7.0.2"
-  peerDependencies:
-    "@aws-sdk/credential-providers": ^3.806.0
-    "@mongodb-js/zstd": ^7.0.0
-    gcp-metadata: ^7.0.1
-    kerberos: ^7.0.0
-    mongodb-client-encryption: ^7.2.0
-    snappy: ^7.3.2
-    socks: ^2.8.6
-  peerDependenciesMeta:
-    "@aws-sdk/credential-providers":
-      optional: true
-    "@mongodb-js/zstd":
-      optional: true
-    gcp-metadata:
-      optional: true
-    kerberos:
-      optional: true
-    mongodb-client-encryption:
-      optional: true
-    snappy:
-      optional: true
-    socks:
-      optional: true
-  checksum: 10/adf0577d07a0dfc588a2103010ddbbdee840df5b2f6866890825005540f500224a4a7ea2f793879c66288997dceb64b2f2be68ee3c0ea664da29593711e47359
-  languageName: node
-  linkType: hard
-
 "mongodb@npm:^7.9.1":
   version: 7.9.1
   resolution: "mongodb@npm:7.9.1"
@@ -3642,10 +3586,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"nodemailer@npm:^10.3.1":
-  version: 10.3.1
-  resolution: "nodemailer@npm:10.3.1"
-  checksum: 10/5193882b528ec334d239162d73e5fefc42083c85e95604e8688d10a58fca813843ac6f92cc6f62574602a2ac2e894e4186b24da0e00552d624ce887ccc6b7759
+"nodemailer@npm:^10.6.3":
+  version: 10.6.3
+  resolution: "nodemailer@npm:10.6.3"
+  checksum: 10/a44c44fc4ddf60ae547e39e16e401764cb88d4d6f4b8ff577b1752902c9da889ba3a44051012dead15e3ec652dadc8b08410c9779d2b9160875638cae06e5df3
   languageName: node
   linkType: hard
 

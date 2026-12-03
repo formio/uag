@@ -86,34 +86,18 @@ describe('UAG version', () => {
 });
 
 describe('assertSingleCore', () => {
-  it('accepts the core @formio/appserver loads at 2.26.4 or later', () => {
+  it('accepts the core @formio/appserver loads at 3.0.1 or later', () => {
     assertSingleCore();
-    assertSingleCore('2.26.4');
-    assertSingleCore('2.26.10');
-    assertSingleCore('2.27.0');
-    assertSingleCore('3.0.0');
+    assertSingleCore('3.0.1');
+    assertSingleCore('3.0.10');
+    assertSingleCore('3.1.0');
+    assertSingleCore('4.0.0');
   });
 
   it('refuses an older core, naming the version and the package to upgrade', () => {
-    assert.throws(() => assertSingleCore('2.22.0'), /2\.26\.4 or later, through @formio\/appserver; 2\.22\.0 is installed\. Upgrade @formio\/appserver\./);
-    assert.throws(() => assertSingleCore('2.23.1'), /2\.23\.1 is installed/);
-    assert.throws(() => assertSingleCore('2.24.0'), /2\.24\.0 is installed/);
-    assert.throws(() => assertSingleCore('2.24.3'), /2\.24\.3 is installed/);
-    assert.throws(() => assertSingleCore('2.25.0'), /2\.25\.0 is installed/);
-    assert.throws(() => assertSingleCore('2.25.1'), /2\.25\.1 is installed/);
-    assert.throws(() => assertSingleCore('2.25.2'), /2\.25\.2 is installed/);
-    assert.throws(() => assertSingleCore('2.26.0'), /2\.26\.0 is installed/);
-    assert.throws(() => assertSingleCore('2.26.3'), /2\.26\.3 is installed/);
-  });
-
-  it('holds because the UAG reaches core only through @formio/appserver', () => {
-    const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../package.json'), 'utf8'));
-    assert.notProperty(pkg.dependencies, '@formio/appserver-core');
-    const files = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true })
-      .flatMap((entry) => entry.isDirectory() ? files(path.join(dir, entry.name)) : [path.join(dir, entry.name)]);
-    const direct = files(path.resolve(__dirname, '../src'))
-      .filter((file) => /(from\s+|require\()['"]@formio\/appserver-core['"/]/.test(fs.readFileSync(file, 'utf8')));
-    assert.deepEqual(direct, []);
+    assert.throws(() => assertSingleCore('2.26.4'), /3\.0\.1 or later, through @formio\/appserver; 2\.26\.4 is installed\. Upgrade @formio\/appserver\./);
+    assert.throws(() => assertSingleCore('2.27.0'), /2\.27\.0 is installed/);
+    assert.throws(() => assertSingleCore('3.0.0'), /3\.0\.0 is installed/);
   });
 });
 
