@@ -17,9 +17,15 @@ import {
     DataObject,
     componentHasValue,
     interpolateErrors,
-    ComponentPaths
+    ComponentPaths,
+    Evaluator,
+    ProcessorInfo,
+    evaluate,
+    evaluationRules,
+    shouldSkipValidation,
+    validateProcess
 } from "@formio/core";
-import { set, get, isObjectLike, isEqual, isString } from "lodash";
+import { set, get, isEmpty, isObjectLike, isEqual, isString } from "lodash";
 import { UAGForm } from "./config";
 import { ParentInfo } from "./tools";
 import { NodeHtmlMarkdown } from 'node-html-markdown'
@@ -34,7 +40,8 @@ export type UAGComponentInfo = {
     format: string;
     description: string;
     validation: any;
-    options?: { label: string; value: string }[];
+    /** The value is what the form stores: text, a number, or a whole item for a select that stores items. */
+    options?: { label: string; value: any }[];
     prompt?: string;
     nested?: boolean;
     rule?: string;
@@ -100,6 +107,14 @@ export type UAGFields = {
     inputs?: string[];
     /** Task-level settings, read from the custom properties of the task's criteria component (e.g. `uagEngine`, `uagTools`). */
     settings?: Record<string, string>;
+}
+
+/** Form.io's check that a value is one of a select's options (`validate.onlyAvailableItems`). */
+const AVAILABLE_ITEMS = evaluationRules.find((rule) => rule.name === 'validateAvailableItems');
+
+/** A select whose options come from custom code. */
+function isCustomSelect(component: Component | undefined): component is SelectComponent {
+    return component?.type === 'select' && (component as SelectComponent).dataSrc === 'custom';
 }
 
 /**
@@ -227,7 +242,12 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
         }
     }
 
-    getComponentInfo(component: Component, path: string): UAGComponentInfo {
+    /**
+     * The information the agent is given about a component. `context` is the processor context
+     * of the component in the data collected so far, which the options of a custom select are
+     * worked out with; without it they are worked out with no data.
+     */
+    getComponentInfo(component: Component, path: string, context?: any): UAGComponentInfo {
         const fieldInfo: UAGComponentInfo = {
             path,
             label: component.label || component.key,
@@ -247,6 +267,17 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
                 fieldInfo.options = [{ label: '** USE fetch_external_data TOOL **', value: `Call the \`fetch_external_data\` tool with \`field_path\`="${path}" to retrieve available options from the Form.io resource (${((component as SelectComponent).data as any).resource}).` }];
             } else if ((component as SelectComponent).dataSrc === 'json') {
                 fieldInfo.options = [{ label: '** ANY VALUE IS ALLOWED **', value: 'Options are not dynamically defined.' }];
+            } else if (isCustomSelect(component)) {
+                const options = this.customSelectOptions(component, context);
+                if (!options) {
+                    fieldInfo.options = [{ label: '** OPTIONS NOT AVAILABLE **', value: 'The options of this field are loaded by custom code that cannot run on the server (for example, code that fetches them). Ask the user for the value.' }];
+                }
+                else if (!options.length) {
+                    fieldInfo.options = [{ label: '** NO OPTIONS AVAILABLE **', value: `No options are available for the data collected so far. If they depend on other fields, collect those first, then call the \`get_field_info\` tool with \`form_data\` for \`field_paths\`=["${path}"].` }];
+                }
+                else {
+                    fieldInfo.options = options;
+                }
             } else {
                 const values = ((component as SelectComponent).data as any)?.values || (component as any).values;
                 if (!values || !Array.isArray(values)) {
@@ -262,6 +293,71 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
         }
         fieldInfo.nested = this.isNestedComponent(component);
         return fieldInfo;
+    }
+
+    /**
+     * The options a custom select (`dataSrc: "custom"`) shows, as the form would show them. Its
+     * code runs in the server's sandbox (isolated-vm, with its timeout) on the data of `context`,
+     * the form data collected so far, since the options often depend on other fields. Each
+     * option's value is what the form stores: the item's `valueProperty`, or the whole item
+     * without one. Null when the code gives no list: it failed, or it loads the options
+     * asynchronously (a fetch, then `instance.setItems()`), which cannot run on the server.
+     */
+    customSelectOptions(component: SelectComponent, context: any = {}): { label: string; value: any }[] | null {
+        const code = (component.data as any)?.custom;
+        if (!code || typeof code !== 'string') return null;
+        const items = evaluate(code, { form: this.form, data: {}, row: {}, ...context, component }, 'values', false, (evalContext: any) => {
+            evalContext.values = [];
+        });
+        if (!Array.isArray(items)) return null;
+        return items.map((item: any) => ({
+            label: this.selectItemLabel(component, item, context),
+            value: component.valueProperty ? get(item, component.valueProperty) : item
+        }));
+    }
+
+    /** The label a select shows for an item: its template, else the item's label, else the item. */
+    selectItemLabel(component: SelectComponent, item: any, context: any = {}): string {
+        if (component.template) {
+            const label = Evaluator.interpolateString(component.template, { data: context.data || {}, row: context.row || {}, item }, { noeval: true });
+            const text = String(label ?? '').replace(/<[^>]*>/g, '').trim();
+            if (text) return text;
+        }
+        if (isObjectLike(item)) return item.label ?? JSON.stringify(item);
+        return String(item);
+    }
+
+    /**
+     * Refuses a value that is not one of a custom select's options. Form.io's own check
+     * (`validate.onlyAvailableItems`) runs the select's code without the form data, so options
+     * that depend on other fields cannot be checked there, and only when the form asks; the
+     * agent is told the value must be one of the options. The options are worked out as the
+     * agent is given them and checked by Form.io's rule, each value of a multiple select in turn.
+     * Nothing is refused when they cannot be worked out on the server.
+     */
+    customSelectValidation(): ProcessorInfo<any, any> {
+        return {
+            name: 'customSelectOptions',
+            shouldProcess: (context: any) => isCustomSelect(context.component),
+            process: async () => { },
+            postProcess: async (context: any) => {
+                const { component, value } = context;
+                if (!AVAILABLE_ITEMS || !isCustomSelect(component) || value == null || (isObjectLike(value) && isEmpty(value)) || value === '') return;
+                const options = this.customSelectOptions(component, context);
+                if (!options) return;
+                await validateProcess({
+                    ...context,
+                    component: {
+                        ...component,
+                        dataSrc: 'values',
+                        data: { values: options },
+                        validate: { ...(component.validate || {}), onlyAvailableItems: true }
+                    },
+                    rules: [AVAILABLE_ITEMS],
+                    skipValidation: shouldSkipValidation
+                });
+            }
+        } as ProcessorInfo<any, any>;
     }
 
     isMultiple(component: Component | undefined): boolean {
@@ -375,6 +471,9 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
                     rule += `You MUST first call the \`fetch_external_data\` tool with the \`field_path\` set to this component's \`data_path\` to retrieve the available options, then select ${this.isMultiple(component) ? 'one or more (as comma separated values)' : 'one'} of the returned options. Use the **value** (not the label) when setting this field's data.`;
                 } else {
                     rule += `The value must be ${this.isMultiple(component) ? 'one or more (as comma separated values)' : 'one'} of the following options provided in the "**Options**" section of that component, formatted as " - Label (value)":`;
+                    if (isCustomSelect(component)) {
+                        rule += ' These options depend on the data collected so far: to get them for that data, call the `get_field_info` tool with `form_data`.';
+                    }
                 }
                 break;
             case 'radio':
@@ -476,7 +575,8 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
         // Leave out 'fetch', since the UAG handles it with the fetch_external_data tool, and
         // 'dereference', which expands a "Save as reference" select or a Data Table from the
         // database the UAG does not have: it would throw for every form with one.
-        const processors = [...Processors, ...additional].filter((p) => p.name !== 'fetch' && p.name !== 'dereference');
+        // Add the check of custom selects' values, which Form.io's validation cannot make.
+        const processors = [...Processors, ...additional, this.customSelectValidation()].filter((p) => p.name !== 'fetch' && p.name !== 'dereference');
 
         // Return the processed submission data.
         const context = await super.process(submission, auth, headers, findQuery, processors);
@@ -623,7 +723,7 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
                     const rule = this.getComponentValueRule(component, path);
                     const known = rules[component.type];
                     rules[(known === undefined || known === rule) ? component.type : `${component.type} (${path})`] = rule;
-                    fieldInfo[criteria].components.push(this.getComponentInfo(component, path));
+                    fieldInfo[criteria].components.push(this.getComponentInfo(component, path, context));
                 }
             }
         ]);
@@ -690,8 +790,15 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
                     if (component.disabled || component.persistent === false || (component.persistent as any) === 'client-only') return;
                     if (component.calculateValue && !component.allowCalculateOverride) return;
                     if (owned.has(path) || flagOn(component.properties?.uagAuthoritative)) return;
+                    const info = this.getComponentInfo(component, path, context);
+                    // A chat offers plain values (text, numbers, true or false): a select that
+                    // stores whole items, a custom select without a value property, is left to the form.
+                    if (info.options?.some((option) => isObjectLike(option.value))) {
+                        result.unsupported.push({ path, label: component.label || component.key || path, required, empty });
+                        return;
+                    }
                     result.fields.push({
-                        ...this.getComponentInfo(component, path),
+                        ...info,
                         rule: this.getComponentValueRule(component, path),
                         required,
                         empty,

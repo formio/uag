@@ -179,11 +179,14 @@ An overview of the fields a form needs, with each field's label, `data_path`, ty
 
 Full detail for the fields the user is answering: required or not, whether it has nested components, description, placeholder (as **Prompt**), format, options, and validation (`minLength`, `maxLength`, `pattern`, `min`, `max`). For selects fed by a URL or a resource, the options say to call `fetch_external_data`.
 
+The options of a select with custom values (`dataSrc: "custom"`) are worked out by running its code on the server, in the same sandbox as the form's other logic, with `form_data`, so options that depend on other fields are right for the data collected so far. Each option's value is what the form stores: the item's **Value Property**, or the whole item when the select has none. A value outside the options is refused, by `collect_field_data` and when the submission is saved. Code that loads its options asynchronously (a fetch, then `instance.setItems()`) cannot run on the server: the options then say they are not available, and no value is refused for the field.
+
 | Argument | Type | Required | Description |
 |---|---|---|---|
 | `form_name` | enum | Yes | The form. |
 | `field_paths` | string[] | Yes | The data paths to describe. |
 | `parent_path` | string | No | The containing nested component, if any. |
+| `form_data` | object | No | The data collected so far, by data path, which the options of a custom select may depend on. The values of the fields in `field_paths` are left out. |
 
 ### `collect_field_data`
 

@@ -9,7 +9,7 @@
   - **Prompt**: <%= field.prompt %><% } %><% if (field.format) { %>
   - **Format**: <%= field.format %><% } %><% if (field.options) { %>
   - **Options**: <% field.options.forEach(function(option) { %>
-    - <%= option.label %> (<%= option.value %>)<% }) %><% } %><% if (field.validation && Object.keys(field.validation).length > 0) { %>
+    - <%= option.label %> (<%= typeof option.value === 'object' ? JSON.stringify(option.value) : option.value %>)<% }) %><% } %><% if (field.validation && Object.keys(field.validation).length > 0) { %>
   - **Validation**:<% if (field.validation.minLength) { %>
     - Min Length: <%= field.validation.minLength %><% } %><% if (field.validation.maxLength) { %>
     - Max Length: <%= field.validation.maxLength %><% } %><% if (field.validation.pattern) { %>

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- A select with custom values (`dataSrc: "custom"`) now gives the agent its options, and refuses a value outside them ([#46](https://github.com/formio/uag/issues/46)). Its options were listed as "No options available" and any value was saved. The select's code now runs on the server, in the sandbox that runs the form's other logic and with its timeout, on the data collected so far: `get_field_info` takes `form_data` for options that depend on other fields, and `collect_field_data`, `confirm_form_submission` and the chat work them out from the data they are given. Each option's value is what the form stores, the item's Value Property or the whole item without one. `collect_field_data` and the save refuse a value that is not one of them, with Form.io's own check of a select's options (the one `onlyAvailableItems` turns on, which runs the code without the form data). Code that loads its options asynchronously (a fetch, then `instance.setItems()`) cannot run on the server: the agent is told the options are not available, and no value is refused for the field. A chat leaves a select that stores whole items to the form, since it offers only plain values.
+
 ### Changed
 
 - **Needs `@formio/appserver` 3.0.0 or later**, which brings `@formio/appserver-core` 3.0.1 or later. `new UAGServer()` throws, naming the installed version, when the core `@formio/appserver` loads is older. Applications that embed the UAG upgrade `@formio/appserver` with it.
