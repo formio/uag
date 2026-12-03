@@ -4,7 +4,7 @@ All the required information for <%= parentLabel %> has been collected.
 
 Display the following information to the user for them to confirm if it looks accurate.
 
-<%= dataSummary %>
+<%= dataSummary %><%= typeof uncheckedNotice === 'string' ? uncheckedNotice : '' %>
 
 **Please confirm:** Does this information look correct? 
 

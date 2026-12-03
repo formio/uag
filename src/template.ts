@@ -41,7 +41,8 @@ export enum ResponseTemplate {
     uagComponentNotFound = 'uagComponentNotFound',
     agentProcessData = 'agentProcessData',
     fetchExternalData = 'fetchExternalData',
-    fetchExternalDataError = 'fetchExternalDataError'
+    fetchExternalDataError = 'fetchExternalDataError',
+    uncheckedValidations = 'uncheckedValidations'
 }
 
 export class UAGTemplate {

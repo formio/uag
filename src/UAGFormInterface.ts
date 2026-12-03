@@ -32,6 +32,7 @@ import { NodeHtmlMarkdown } from 'node-html-markdown'
 import { Router } from "express";
 import { agentCredentials, FormAgentRouter } from "./agent/router";
 import type { UAGProjectInterface } from "./UAGProjectInterface";
+import { customValidationErrorMode, customValidationProcessor, recordUncheckedValidations, uncheckedValidations, UncheckedValidation } from "./customValidation";
 
 export type UAGComponentInfo = {
     path: string;
@@ -67,6 +68,8 @@ export type FormFieldInfo = {
     totalRequired: number;
     totalRequiredCollected: number;
     errors: FormFieldError[];
+    /** Fields with a value whose custom validation could not be run on the server, so it did not check them. */
+    unchecked: UncheckedValidation[];
     required: {
         rules: Record<string, string>,
         components: UAGComponentInfo[]
@@ -676,17 +679,32 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
         // Leave out 'fetch', since the UAG handles it with the fetch_external_data tool, and
         // 'dereference', which expands a "Save as reference" select or a Data Table from the
         // database the UAG does not have: it would throw for every form with one.
-        // Add the check of select and radio values against their options, which Form.io makes
-        // only when a form asks, and only for the values this saves over a stored submission.
+        // First, the UAG's custom validation, which notices a custom validation the server
+        // cannot run (one that needs the browser) instead of passing it silently. Last, the
+        // check of select and radio values against their options, which Form.io makes only
+        // when a form asks, and only for the values this saves over a stored submission.
         const stored = this.storedSubmissions?.get(submission);
-        const processors = [...Processors, ...additional, this.availableItemsValidation(stored)].filter((p) => p.name !== 'fetch' && p.name !== 'dereference');
+        const processors = [
+            customValidationProcessor(this.customValidationErrorMode()),
+            ...Processors,
+            ...additional,
+            this.availableItemsValidation(stored)
+        ].filter((p) => p.name !== 'fetch' && p.name !== 'dereference');
 
         // Return the processed submission data.
-        const context = await super.process(submission, auth, headers, findQuery, processors);
+        const context = await super.process(submission, auth, headers, findQuery, processors as any[]);
+
+        // Tell a submit that collects them (MCP tools) which custom validations were not checked.
+        recordUncheckedValidations(uncheckedValidations(context.scope));
 
         // Filter the "required" validation since the UAG retrieves required fields separately.
         context.scope.errors = context.scope.errors.filter((error: any) => (error.ruleName !== 'required'));
         return context;
+    }
+
+    /** What a custom validation the server cannot run does: `config.customValidationErrors`, CUSTOM_VALIDATION_ERRORS, or `report`. */
+    customValidationErrorMode() {
+        return customValidationErrorMode((this.project as unknown as UAGProjectInterface | undefined)?.config);
     }
 
     /**
@@ -732,6 +750,7 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
             totalRequired: 0,
             totalRequiredCollected: 0,
             errors: [],
+            unchecked: [],
             required: { components: [], rules: {} },
             optional: { components: [], rules: {} }
         };
@@ -850,6 +869,7 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
         if (context.scope?.errors?.length) {
             fieldInfo.errors = this.convertToFormFieldErrors(interpolateErrors(context.scope.errors));
         }
+        fieldInfo.unchecked = uncheckedValidations(context.scope);
         return fieldInfo;
     }
 

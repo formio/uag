@@ -1,6 +1,6 @@
 **All required fields have been collected for <%= parentLabel %>.**
 
-<%= dataSummary %>
+<%= dataSummary %><%= typeof uncheckedNotice === 'string' ? uncheckedNotice : '' %>
 **Next Steps**:
 <% if (parent && parent.isTable) { %>
 1. Use the `get_form_fields` tool with `parent_path`="<%= parent.data_path %>" and `criteria`="optional" to check if there are optional fields for this row. If so, ask the user if they wish to fill any of them out for this row.

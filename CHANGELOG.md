@@ -2,8 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- **`CUSTOM_VALIDATION_ERRORS`** (`customValidationErrors` in a module's `config`): what a field's custom validation that cannot be run on the server does, such as one that calls the renderer's component instance (`instance.checkCode()`). Form.io logs the error and accepts the value, so an agent was told an unchecked value was valid. `report`, the default, still accepts it, and `collect_field_data`, `confirm_form_submission`, `submit_completed_form` and `submission_update` now name the field under "Custom validations not checked", so the agent can tell the user; `invalid` makes the field invalid, with a message saying its validation could not be run on the server, and nothing is saved. Only fields with a value are affected. The built-in templates show the notice as `uncheckedNotice`, and `unchecked` lists the fields for templates of your own; `getFields()` returns them as `unchecked`. A new template, `uncheckedValidations`, renders the notice.
+
 ### Fixed
 
+- A form with a nested form (`type: "form"`) can be completed over MCP ([#45](https://github.com/formio/uag/issues/45)). `get_form_fields`, `get_field_info` and `collect_field_data` found no fields in the nested form, and its values were left out of the submission, so Form.io refused it for missing required fields. The tools now find the nested forms' fields, to any depth, and the submission keeps their values (`@formio/appserver-core` 3 processes a submission with its nested forms).
 - A select with custom values (`dataSrc: "custom"`) now gives the agent its options, and refuses a value outside them ([#46](https://github.com/formio/uag/issues/46)). Its options were listed as "No options available" and any value was saved. The select's code now runs on the server, in the sandbox that runs the form's other logic and with its timeout, on the data collected so far: `get_field_info` takes `form_data` for options that depend on other fields, and `collect_field_data`, `confirm_form_submission` and the chat work them out from the data they are given. Code that loads its options asynchronously (a fetch, then `instance.setItems()`) cannot run on the server: the agent is told the options are not available, and no value is refused for the field.
 - A custom select without a Value Property stores the whole item, as formio.js does. The agent is shown and sends a plain value, the item's `value` or else its label, and the UAG stores the matching item (matched on its `value`, then its label), so validation and the save see what the browser would save, in each row of a table and for each value of a multiple select. The whole item is accepted too. A chat leaves such a select to the form, since it writes plain values into the form in the browser.
 

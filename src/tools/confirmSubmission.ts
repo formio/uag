@@ -1,6 +1,6 @@
 import { ResponseTemplate } from "../template";
 import { UAGProjectInterface } from "../UAGProjectInterface";
-import { ToolInfo } from "./utils";
+import { ToolInfo, uncheckedResponse } from "./utils";
 import { UAGFormInterface } from "../UAGFormInterface";
 import { defaultsDeep } from "lodash";
 import { SchemaBuilder } from "./SchemaBuilder";
@@ -46,7 +46,8 @@ export const confirmSubmission = async (project: UAGProjectInterface): Promise<T
                     progress: {
                         collected: Object.keys(form_data).length,
                         total: fields.required.components.length + Object.keys(form_data).length
-                    }
+                    },
+                    ...uncheckedResponse(project, fields.unchecked)
                 });
             }
 
@@ -55,7 +56,8 @@ export const confirmSubmission = async (project: UAGProjectInterface): Promise<T
                 parentLabel: form.getParentLabel(),
                 dataSummary: project.uagTemplate?.renderTemplate(ResponseTemplate.collectedData, {
                     data: form.formatData(submission.data)
-                })
+                }),
+                ...uncheckedResponse(project, fields.unchecked)
             });
         }
     });

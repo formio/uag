@@ -4,4 +4,4 @@
 **Submission ID** (for internal and future lookup use only): <%= submissionId %><% } %>
 **Submitted Fields**: <%= submittedFieldsCount %>
 
-<%= dataSummary %>
+<%= dataSummary %><%= typeof uncheckedNotice === 'string' ? uncheckedNotice : '' %>

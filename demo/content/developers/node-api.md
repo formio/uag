@@ -185,6 +185,7 @@ The constructor checks that the `@formio/appserver-core` that `@formio/appserver
 | `engines` | `UAGEngineEntry[]` | `UAG_ENGINES` | Engine instances to enable: `"<type>"`, `"<name>:<type>"`, or `{ name, type, options }`, where `type` may be an engine type definition. When this is an array (even empty), `UAG_ENGINES` is ignored. |
 | `engineTypes` | `Record<string, EngineTypeDefinition>` | none | Engine types your application provides, by type name. Resolved before the built-in types and installed packages. |
 | `routing` | `UAGRoutingConfig` | `{ decision: ['decision', 'agent'], value: ['agent'] }` | Engine preference lists and per-engine timeouts. See [Engines and routing](./engines.md#routing). |
+| `customValidationErrors` | `'report' \| 'invalid'` | `CUSTOM_VALIDATION_ERRORS`, else `'report'` | A field's custom validation that cannot be run on the server: `report` accepts the value and names the field in the tool response; `invalid` makes the field invalid. See [MCP tools](./mcp-tools.md#the-tools). |
 | `agentApi` | `UAGAgentApiConfig` | see [Engines and routing](./engines.md#agent-api-defaults) | Thresholds, timeouts, research limits and rate limits for Agentic Formflow. |
 | `loginForm` | `string` | none | Declared on `UAGConfig`, but not read by this version. To change the login form, set `auth.loginForm` (`LOGIN_FORM`); to replace the login page, set `auth.authAppHtml`. See [Modules](./modules.md#the-login-page). |
 
@@ -394,6 +395,8 @@ type FormFieldError = { label: string; path: string; error: string };
 type FormFieldInfo = {
     rowIndex: number; total: number; totalRequired: number; totalRequiredCollected: number;
     errors: FormFieldError[];
+    /** Fields with a value whose custom validation could not be run on the server. */
+    unchecked: { label: string; path: string; error: string }[];
     required: { rules: Record<string, string>; components: UAGComponentInfo[] };
     optional: { rules: Record<string, string>; components: UAGComponentInfo[] };
 };

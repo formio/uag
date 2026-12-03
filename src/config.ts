@@ -36,6 +36,7 @@ export type UAGTemplateConfig = {
   fields?: string;
   getAvailableForms?: string;
   noFormsAvailable?: string;
+  uncheckedValidations?: string;
   [key: string]: string | undefined; // Needed for custom templates.
 };
 
@@ -157,6 +158,13 @@ export interface UAGConfig extends ServerConfig {
   engineTypes?: Record<string, EngineTypeDefinition>,
   routing?: UAGRoutingConfig,
   agentApi?: UAGAgentApiConfig,
+  /**
+   * A field's custom validation (`validate.custom`) that cannot be run on the server, such as
+   * one that calls the renderer's `instance` (CUSTOM_VALIDATION_ERRORS). `report` (the default)
+   * accepts the value, as Form.io does, and tells the agent in the tool response that the
+   * validation was not checked; `invalid` makes the field invalid.
+   */
+  customValidationErrors?: 'report' | 'invalid',
   /**
    * The UAG's own database (`MONGO`, `UAG_DATABASE`, `MONGO_CONFIG`,
    * `TASK_RUN_RETENTION_DAYS`), for remote MCP sign-in and durable task runs.

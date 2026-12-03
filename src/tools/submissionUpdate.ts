@@ -1,7 +1,8 @@
 import { ResponseTemplate } from "../template";
 import { UAGProjectInterface } from "../UAGProjectInterface";
 import { defaultsDeep, get, set } from "lodash";
-import { DataUpdate, ToolInfo } from "./utils";
+import { DataUpdate, ToolInfo, uncheckedResponse } from "./utils";
+import { collectUncheckedValidations } from "../customValidation";
 import { UAGFormInterface } from "../UAGFormInterface";
 import { SchemaBuilder } from './SchemaBuilder';
 import { overwrites } from './annotations';
@@ -50,10 +51,11 @@ export const submissionUpdate = async (project: UAGProjectInterface): Promise<To
                 }
 
                 // Update the submission via API with all changes
-                const submission = await form.submit({
+                // The custom validations the save could not run, reported with its result.
+                const { result: submission, unchecked } = await collectUncheckedValidations(() => form.submit({
                     ...currentSubmission,
                     data: updatedData
-                }, extra.authInfo);
+                }, extra.authInfo));
                 if (!submission) {
                     return project.mcpResponse(ResponseTemplate.submissionUpdateError, {
                         form: form.form,
@@ -73,6 +75,7 @@ export const submissionUpdate = async (project: UAGProjectInterface): Promise<To
                     dataSummary: project.uagTemplate?.renderTemplate(ResponseTemplate.collectedData, {
                         data: form.formatData(submission.data)
                     }),
+                    ...uncheckedResponse(project, unchecked)
                 });
 
             } catch (err: any) {

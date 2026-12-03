@@ -10,6 +10,6 @@ Successfully updated the record in <%= form.title %>!
   - New: "<%= update.new_value %>"
 <% }); %>
 
-<%= dataSummary %>
+<%= dataSummary %><%= typeof uncheckedNotice === 'string' ? uncheckedNotice : '' %>
 
 All <%= totalFieldsUpdated %> field(s) have been successfully updated.
