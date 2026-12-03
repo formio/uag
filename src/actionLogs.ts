@@ -1,4 +1,4 @@
-import { Actions } from '@formio/appserver';
+import { Actions, Filter, where } from '@formio/appserver';
 import { Request, Response, Router } from 'express';
 import { escapeRegExp } from 'lodash';
 import { taskRunner } from './runner';
@@ -70,15 +70,15 @@ export function actionItem(record: TaskRunRecord) {
 }
 
 /** The records filter for the portal's query (`form`, `submission`, `handler`, `method`, `state`, `title__regex`). */
-function filterOf(project: UAGProjectInterface, query: Record<string, any>): Record<string, any> {
-    const filter: Record<string, any> = { project: String(project.project?._id || '') };
+function filterOf(project: UAGProjectInterface, query: Record<string, any>): Filter {
+    const filters: Filter[] = [where.eq('project', String(project.project?._id || ''))];
     for (const field of ['form', 'submission', 'handler', 'method']) {
-        if (typeof query[field] === 'string' && query[field]) filter[field] = query[field];
+        if (typeof query[field] === 'string' && query[field]) filters.push(where.eq(field, query[field]));
     }
-    if (typeof query.state === 'string' && query.state) filter.status = STATUSES[query.state] || '__none__';
+    if (typeof query.state === 'string' && query.state) filters.push(where.eq('status', STATUSES[query.state] || '__none__'));
     // Matched as text: a portal filter is never run as a regular expression against the database.
-    if (typeof query.title__regex === 'string' && query.title__regex) filter.action = { $regex: escapeRegExp(query.title__regex), $options: 'i' };
-    return filter;
+    if (typeof query.title__regex === 'string' && query.title__regex) filters.push(where.regex('action', new RegExp(escapeRegExp(query.title__regex), 'i')));
+    return where.and(...filters);
 }
 
 const number = (value: any, fallback: number) => {

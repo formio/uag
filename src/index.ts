@@ -11,7 +11,7 @@ import { loadUAGEngines } from './agent/engines';
 import { agentNotFound } from './agent/router';
 import { agentErrorShape, errorBody, isAgentApiRequest, requestIdOf } from './agent/errors';
 import { UAGDatabase } from './database';
-import { OBJECT_IDS, TaskRunStore } from './runs';
+import { runRecords, TaskRunStore } from './runs';
 import { ActionLogRouter } from './actionLogs';
 import { taskRunner } from './runner';
 import { RunTaskAction, runTaskHooks } from './actions/runTask';
@@ -246,7 +246,7 @@ export class UAGServer extends Server {
         grant = await useDatabase(project, {
           url: this.config.database!.url,
           authCodes: database.authCodeStore(),
-          taskRuns: { collection: database.taskRuns, ids: OBJECT_IDS, project: String(project.project?._id || '') }
+          taskRuns: { records: runRecords(database.taskRuns), project: String(project.project?._id || '') }
         });
       }
       catch (err: any) {

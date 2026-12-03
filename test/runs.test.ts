@@ -5,10 +5,10 @@ import supertest from 'supertest';
 import jwt from 'jsonwebtoken';
 import { Collection, MongoClient, ObjectId } from 'mongodb';
 import { MongoMemoryServer } from 'mongodb-memory-server';
-import { ProjectInterface } from '@formio/appserver';
+import { ProjectInterface, where } from '@formio/appserver';
 import { UAGServer } from '../src';
 import { TaskRunJob, TaskRunner, TaskRunOutcome, taskRunner } from '../src/runner';
-import { LEASE_MS, MAX_ATTEMPTS, OBJECT_IDS, TaskRunRecord, TaskRunStore } from '../src/runs';
+import { LEASE_MS, MAX_ATTEMPTS, runRecords, TaskRunRecord, TaskRunStore } from '../src/runs';
 import { useDatabase } from '../src/formflow';
 import { FakeFormio } from './helpers/fakeFormio';
 import { servedProject } from './helpers/servedProject';
@@ -44,7 +44,7 @@ describe('Run task records', function () {
     before(async () => { development = await servedProject('localhost'); });
     after(async () => { await development?.stop(); });
     const storeOf = async (runs: Collection<TaskRunRecord>, project?: string): Promise<TaskRunStore> =>
-        (await useDatabase(development.project, { url: 'mongodb://localhost:27017/runs', taskRuns: { collection: runs, ids: OBJECT_IDS, project } })).taskRuns!;
+        (await useDatabase(development.project, { url: 'mongodb://localhost:27017/runs', taskRuns: { records: runRecords(runs), project } })).taskRuns!;
     const run = (overrides: Partial<TaskRunRecord> = {}): any => ({
         project: 'project1', form: 'form1', formName: 'application', submission: 'sub1', action: 'Admissions',
         task: 'admissions', answer: 'task', handler: 'after', method: 'create', durable: true,
@@ -111,8 +111,8 @@ describe('Run task records', function () {
             const store = await storeOf(runs, 'project1');
             await store.add(run());
             await store.add(run());
-            expect(await store.list({ project: 'project1' }, 0)).to.deep.equal({ items: [], total: 2 });
-            expect((await store.list({ project: 'project1' }, 1)).items).to.have.length(1);
+            expect(await store.list(where.eq('project', 'project1'), 0)).to.deep.equal({ items: [], total: 2 });
+            expect((await store.list(where.eq('project', 'project1'), 1)).items).to.have.length(1);
         });
 
         it('never takes a run that is not durable', async () => {
