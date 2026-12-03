@@ -11,8 +11,10 @@ import { MockProjectInterface } from './tools/mock';
  * A select whose options come from custom code (`dataSrc: "custom"`), as in
  * formio/uag#46: the agent is given the options the form would show, worked out
  * on the server with the data collected so far, and a value outside them is
- * refused. Code that loads its options asynchronously cannot run there: the
- * agent is told the options are not available, and no value is refused for it.
+ * refused. A select without a value property stores the whole item: the agent
+ * sends the value it is shown, and the UAG stores the matching item, as the
+ * browser does. Code that loads its options asynchronously cannot run there:
+ * the agent is told the options are not available, and no value is refused for it.
  */
 const auth: any = { formPermissions: () => ({ create: true, read: true, update: true }) };
 
@@ -44,6 +46,16 @@ function project() {
         }]),
         remote: form('remote', [select('color', ASYNC, { valueProperty: 'value', validate: { required: true } })]),
         multiple: form('multiple', [select('color', COLORS, { valueProperty: 'value', multiple: true })]),
+        // Whole items, with no value property: in a table, many at once, and items without a value.
+        itemRows: form('itemRows', [{
+            type: 'datagrid', key: 'addresses', label: 'Addresses', input: true,
+            components: [
+                { type: 'textfield', key: 'country', label: 'Country', input: true },
+                select('region', REGIONS.replace('data.country', 'row.country'))
+            ]
+        }]),
+        itemsMultiple: form('itemsMultiple', [select('color', COLORS, { multiple: true })]),
+        labelsOnly: form('labelsOnly', [select('size', "values = [{label: 'Small'}, {label: 'Large'}, 'XL']")]),
         sandboxed: form('sandboxed', [select('color', "values = [{label: typeof process + ' ' + typeof require, value: 'x'}]", { valueProperty: 'value' })]),
         endless: form('endless', [select('color', 'while (true) {}', { valueProperty: 'value' })]),
         // The form asks Form.io to check the value too, which runs the code without the form data.
@@ -80,11 +92,25 @@ describe('Select with custom options (dataSrc "custom")', function () {
             ]);
         });
 
-        it('are the whole item for a select without a value property, as the form stores it', async () => {
+        it('show the item\'s value for a select without a value property, which stores the whole item', async () => {
             expect(await optionsOf(project(), 'reproSelect', 'color')).to.deep.equal([
-                { label: 'Red', value: { label: 'Red', value: 'red' } },
-                { label: 'Blue', value: { label: 'Blue', value: 'blue' } }
+                { label: 'Red', value: 'red' },
+                { label: 'Blue', value: 'blue' }
             ]);
+        });
+
+        it('show the label of an item without a value, and a plain item as itself', async () => {
+            expect(await optionsOf(project(), 'labelsOnly', 'size')).to.deep.equal([
+                { label: 'Small', value: 'Small' },
+                { label: 'Large', value: 'Large' },
+                { label: 'XL', value: 'XL' }
+            ]);
+        });
+
+        it('tell the agent to send the value shown', async () => {
+            const tool = await getFieldInfo(project());
+            const result = await tool.execute({ form_name: 'reproSelect', field_paths: ['color'] } as any, { authInfo: auth });
+            expect(result.data.rules).to.contain('Send the value shown in parentheses');
         });
 
         it('are worked out with the form data collected so far', async () => {
@@ -136,9 +162,10 @@ describe('Select with custom options (dataSrc "custom")', function () {
             expect(await errorsOf(project(), 'colors', { color: 'red' })).to.deep.equal([]);
         });
 
-        it('is refused, for a select without a value property, unless it is one of the items', async () => {
+        it('is refused, for a select without a value property, unless it matches one of the items', async () => {
             const mock = project();
             expect((await errorsOf(mock, 'reproSelect', { color: 'green' })).map((e) => e.path)).to.deep.equal(['color']);
+            expect(await errorsOf(mock, 'reproSelect', { color: 'red' })).to.deep.equal([]);
             expect(await errorsOf(mock, 'reproSelect', { color: { label: 'Red', value: 'red' } })).to.deep.equal([]);
         });
 
@@ -192,6 +219,57 @@ describe('Select with custom options (dataSrc "custom")', function () {
         });
     });
 
+    describe('a select that stores whole items', () => {
+        /** The data as it is validated and saved. */
+        async function saved(form_name: string, data: Record<string, any>) {
+            const form = project().forms[form_name] as UAGFormInterface;
+            const submission = form.convertToSubmission(data);
+            const scope = await form.preSave(submission, auth);
+            return { data: submission.data as Record<string, any>, errors: scope.errors.map((e: any) => e.context?.path) };
+        }
+
+        it('stores the item whose value the agent sent, as the browser does', async () => {
+            expect(await saved('reproSelect', { color: 'red' })).to.deep.equal({ data: { color: { label: 'Red', value: 'red' } }, errors: [] });
+        });
+
+        it('stores the item whose label matches when no value does', async () => {
+            expect((await saved('reproSelect', { color: 'Blue' })).data).to.deep.equal({ color: { label: 'Blue', value: 'blue' } });
+            expect((await saved('labelsOnly', { size: 'Large' })).data).to.deep.equal({ size: { label: 'Large' } });
+            expect((await saved('labelsOnly', { size: 'XL' })).data).to.deep.equal({ size: 'XL' });
+        });
+
+        it('keeps the whole item when the agent sends it', async () => {
+            expect(await saved('reproSelect', { color: { label: 'Red', value: 'red' } })).to.deep.equal({ data: { color: { label: 'Red', value: 'red' } }, errors: [] });
+        });
+
+        it('refuses a value that matches no item, storing nothing in its place', async () => {
+            expect(await saved('reproSelect', { color: 'green' })).to.deep.equal({ data: { color: 'green' }, errors: ['color'] });
+        });
+
+        it('stores the item of each row, from that row\'s options', async () => {
+            const result = await saved('itemRows', { addresses: [{ country: 'us', region: 'tx' }, { country: 'ca', region: 'on' }, { country: 'ca', region: 'tx' }] });
+            expect(result.data.addresses.map((row: any) => row.region)).to.deep.equal([
+                { label: 'Texas', value: 'tx' }, { label: 'Ontario', value: 'on' }, 'tx'
+            ]);
+            expect(result.errors).to.deep.equal(['addresses[2].region']);
+        });
+
+        it('stores the item of each value of a multiple select', async () => {
+            expect(await saved('itemsMultiple', { color: 'red, blue' })).to.deep.equal({
+                data: { color: [{ label: 'Red', value: 'red' }, { label: 'Blue', value: 'blue' }] }, errors: []
+            });
+            expect((await saved('itemsMultiple', { color: ['red', 'green'] })).errors).to.deep.equal(['color']);
+        });
+
+        it('gives collect_field_data the stored items', async () => {
+            const tool = await collectData(project());
+            const result = await tool.execute({
+                form_name: 'reproSelect', form_data: {}, as_json: true, updates: [{ data_path: 'color', new_value: 'red' }]
+            } as any, { authInfo: auth });
+            expect(result.structuredContent.data).to.deep.equal({ color: { label: 'Red', value: 'red' } });
+        });
+    });
+
     describe('in a chat', () => {
         it('gives the chat the options', async () => {
             const form = project().forms.colors as UAGFormInterface;
@@ -199,7 +277,7 @@ describe('Select with custom options (dataSrc "custom")', function () {
             expect(fields.find((f) => f.path === 'color')!.options).to.deep.equal([{ label: 'Red', value: 'red' }, { label: 'Blue', value: 'blue' }]);
         });
 
-        it('leaves a select whose options are objects to the form, since a chat offers only plain values', async () => {
+        it('leaves a select that stores whole items to the form, since a chat writes plain values into it', async () => {
             const form = project().forms.reproSelect as UAGFormInterface;
             const { fields, unsupported } = await form.chatFields({ data: {} } as any, auth);
             expect(fields.map((f) => f.path)).to.not.include('color');

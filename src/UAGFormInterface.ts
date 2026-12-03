@@ -117,6 +117,31 @@ function isCustomSelect(component: Component | undefined): component is SelectCo
     return component?.type === 'select' && (component as SelectComponent).dataSrc === 'custom';
 }
 
+/** A select with static values (`dataSrc: "values"`, or no source with `data.values`). */
+function isValuesSelect(component: Component | undefined): component is SelectComponent {
+    if (component?.type !== 'select') return false;
+    const { dataSrc, data } = component as SelectComponent;
+    return (dataSrc === 'values' || dataSrc === undefined) && Array.isArray((data as any)?.values);
+}
+
+/** A radio with static values: one fed by a URL has none on the server. */
+function isValuesRadio(component: Component | undefined): boolean {
+    return component?.type === 'radio' && (component as any).dataSrc !== 'url' && Array.isArray((component as any).values);
+}
+
+/**
+ * A value as it is compared with the options: text, numbers and booleans as text, whole
+ * items as they are. Form.io normalizes a submitted value ("1" becomes 1, "true" becomes
+ * true) while options keep their values as written; and its check skips numbers and
+ * booleans, which lodash's isEmpty counts as empty.
+ */
+function comparable(value: any): any {
+    return isObjectLike(value) ? value : String(value);
+}
+
+/** An option of a custom select: its label, the value the agent sends, and the value the form stores. */
+export type CustomSelectOption = { label: string; value: any; stored: any };
+
 /**
  * The components inside a layout or container flagged with `uag`, which makes
  * each input inside it one of the task's fields. Panels, fieldsets, wells, tabs
@@ -142,6 +167,9 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
     // these, and an initializer would run after it and reset them.
     declare public uag: UAGForm | null;
     declare public uagFields: Record<string, UAGFields>;
+
+    /** The stored submission an update saves over, by the submission being saved (see preSave). */
+    private storedSubmissions = new WeakMap<Submission, Submission>();
 
     /**
      * The form's routes, with its agent operations (`agent/extract`, `agent/decide`,
@@ -276,7 +304,7 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
                     fieldInfo.options = [{ label: '** NO OPTIONS AVAILABLE **', value: `No options are available for the data collected so far. If they depend on other fields, collect those first, then call the \`get_field_info\` tool with \`form_data\` for \`field_paths\`=["${path}"].` }];
                 }
                 else {
-                    fieldInfo.options = options;
+                    fieldInfo.options = options.map(({ label, value }) => ({ label, value }));
                 }
             } else {
                 const values = ((component as SelectComponent).data as any)?.values || (component as any).values;
@@ -298,22 +326,44 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
     /**
      * The options a custom select (`dataSrc: "custom"`) shows, as the form would show them. Its
      * code runs in the server's sandbox (isolated-vm, with its timeout) on the data of `context`,
-     * the form data collected so far, since the options often depend on other fields. Each
-     * option's value is what the form stores: the item's `valueProperty`, or the whole item
-     * without one. Null when the code gives no list: it failed, or it loads the options
-     * asynchronously (a fetch, then `instance.setItems()`), which cannot run on the server.
+     * the form data collected so far, since the options often depend on other fields. `stored`
+     * is what the form stores for an option: the item's `valueProperty`, or the whole item
+     * without one. `value` is what the agent is shown and sends: the stored value, or for a
+     * whole item its `value`, else its label. Null when the code gives no list: it failed, or
+     * it loads the options asynchronously (a fetch, then `instance.setItems()`), which cannot
+     * run on the server.
      */
-    customSelectOptions(component: SelectComponent, context: any = {}): { label: string; value: any }[] | null {
+    customSelectOptions(component: SelectComponent, context: any = {}): CustomSelectOption[] | null {
         const code = (component.data as any)?.custom;
         if (!code || typeof code !== 'string') return null;
         const items = evaluate(code, { form: this.form, data: {}, row: {}, ...context, component }, 'values', false, (evalContext: any) => {
             evalContext.values = [];
         });
         if (!Array.isArray(items)) return null;
-        return items.map((item: any) => ({
-            label: this.selectItemLabel(component, item, context),
-            value: component.valueProperty ? get(item, component.valueProperty) : item
-        }));
+        return items.map((item: any) => {
+            const label = this.selectItemLabel(component, item, context);
+            if (component.valueProperty) {
+                const value = get(item, component.valueProperty);
+                return { label, value, stored: value };
+            }
+            if (!isObjectLike(item)) {
+                return { label, value: item, stored: item };
+            }
+            return { label, value: item.value !== undefined ? item.value : label, stored: item };
+        });
+    }
+
+    /**
+     * The value the form stores for one the agent sends to a custom select: the whole item for
+     * a select without a value property, as the browser saves it. A stored value is kept; else
+     * the item whose `value` matches, then the item whose label matches. A value that matches
+     * none is kept, for validation to refuse.
+     */
+    storedSelectValue(options: CustomSelectOption[], value: any): any {
+        if (options.some((option) => isEqual(option.stored, value))) return value;
+        const match = options.find((option) => isObjectLike(option.stored) && isEqual(option.stored.value, value))
+            || options.find((option) => option.label === value);
+        return match ? match.stored : value;
     }
 
     /** The label a select shows for an item: its template, else the item's label, else the item. */
@@ -328,34 +378,85 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
     }
 
     /**
-     * Refuses a value that is not one of a custom select's options. Form.io's own check
-     * (`validate.onlyAvailableItems`) runs the select's code without the form data, so options
-     * that depend on other fields cannot be checked there, and only when the form asks; the
-     * agent is told the value must be one of the options. The options are worked out as the
-     * agent is given them and checked by Form.io's rule, each value of a multiple select in turn.
-     * Nothing is refused when they cannot be worked out on the server.
+     * The component as Form.io's check of available items (`validateAvailableItems`) sees it,
+     * with the options the value must be one of, or null when the server does not have them.
+     * Selects with static values and radios are checked against their values; a custom select
+     * against the options its code gives for this data. Selects fed by a URL or a resource are
+     * not: their options are not on the server (the agent loads them with
+     * `fetch_external_data`), and a JSON select tells the agent any value is allowed.
      */
-    customSelectValidation(): ProcessorInfo<any, any> {
+    availableItemsComponent(component: Component, context: any): any {
+        // One value at a time (see availableItemsValidation).
+        const checked = { multiple: false, validate: { ...(component.validate || {}), onlyAvailableItems: true } };
+        const option = (option: any) => ({ ...option, value: comparable(option?.value) });
+        if (isValuesRadio(component)) {
+            return { ...component, ...checked, values: (component as any).values.map(option) };
+        }
+        if (isValuesSelect(component)) {
+            return { ...component, ...checked, dataSrc: 'values', data: { ...component.data, values: (component.data as any).values.map(option) } };
+        }
+        if (isCustomSelect(component)) {
+            const options = this.customSelectOptions(component, context);
+            if (!options) return null;
+            const values = options.map(({ label, stored }) => ({ label, value: comparable(stored) }));
+            return { ...component, ...checked, dataSrc: 'values', data: { values } };
+        }
+        return null;
+    }
+
+    /**
+     * Holds each select and radio to its options, which the agent is told its value must be
+     * one of. Form.io checks them only when the form sets `validate.onlyAvailableItems`, and
+     * runs a custom select's code without the form data.
+     *
+     * - Before validation, a value sent to a custom select without a value property becomes the
+     *   item the form stores (see storedSelectValue), in each row and for each value of a
+     *   multiple select, so validation and the save see what the browser would save.
+     * - After the component's own validation, each of its values is checked by Form.io's rule
+     *   against the options (see availableItemsComponent), which skips hidden fields and gives a
+     *   field one error, even when the form sets `onlyAvailableItems` too. Only the values the
+     *   request sets or changes are checked: on an update, a value the stored submission has
+     *   there (`stored`) is not, so a record whose saved value has since left the options can
+     *   still be updated.
+     */
+    availableItemsValidation(stored?: Submission): ProcessorInfo<any, any> {
+        const isEmptyValue = (value: any) => value == null || value === '' || (isObjectLike(value) && isEmpty(value));
         return {
-            name: 'customSelectOptions',
-            shouldProcess: (context: any) => isCustomSelect(context.component),
-            process: async () => { },
-            postProcess: async (context: any) => {
+            name: 'availableItems',
+            shouldProcess: () => true,
+            process: async (context: any) => {
                 const { component, value } = context;
-                if (!AVAILABLE_ITEMS || !isCustomSelect(component) || value == null || (isObjectLike(value) && isEmpty(value)) || value === '') return;
+                if (!isCustomSelect(component) || component.valueProperty || isEmptyValue(value)) return;
                 const options = this.customSelectOptions(component, context);
                 if (!options) return;
-                await validateProcess({
-                    ...context,
-                    component: {
-                        ...component,
-                        dataSrc: 'values',
-                        data: { values: options },
-                        validate: { ...(component.validate || {}), onlyAvailableItems: true }
-                    },
-                    rules: [AVAILABLE_ITEMS],
-                    skipValidation: shouldSkipValidation
-                });
+                const mapped = (component.multiple && Array.isArray(value))
+                    ? value.map((item: any) => this.storedSelectValue(options, item))
+                    : this.storedSelectValue(options, value);
+                if (!isEqual(mapped, value)) context.value = mapped;
+            },
+            postProcess: async (context: any) => {
+                const { component, path, value } = context;
+                if (!AVAILABLE_ITEMS || isEmptyValue(value)) return;
+                let values: any[] = (component.multiple && Array.isArray(value)) ? value : [value];
+                if (stored) {
+                    const storedValue = get(stored.data, path);
+                    if (isEqual(value, storedValue)) return;
+                    const kept: any[] = Array.isArray(storedValue) ? storedValue : [storedValue];
+                    values = values.filter((item) => !kept.some((keptItem) => isEqual(keptItem, item)));
+                }
+                values = values.filter((item) => !isEmptyValue(item));
+                if (!values.length) return;
+                const checked = this.availableItemsComponent(component, context);
+                if (!checked) return;
+                for (const item of values) {
+                    await validateProcess({
+                        ...context,
+                        component: checked,
+                        value: comparable(item),
+                        rules: [AVAILABLE_ITEMS],
+                        skipValidation: shouldSkipValidation
+                    });
+                }
             }
         } as ProcessorInfo<any, any>;
     }
@@ -472,7 +573,7 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
                 } else {
                     rule += `The value must be ${this.isMultiple(component) ? 'one or more (as comma separated values)' : 'one'} of the following options provided in the "**Options**" section of that component, formatted as " - Label (value)":`;
                     if (isCustomSelect(component)) {
-                        rule += ' These options depend on the data collected so far: to get them for that data, call the `get_field_info` tool with `form_data`.';
+                        rule += ' Send the value shown in parentheses, not the label: the form stores the matching option. These options depend on the data collected so far: to get them for that data, call the `get_field_info` tool with `form_data`.';
                     }
                 }
                 break;
@@ -575,8 +676,10 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
         // Leave out 'fetch', since the UAG handles it with the fetch_external_data tool, and
         // 'dereference', which expands a "Save as reference" select or a Data Table from the
         // database the UAG does not have: it would throw for every form with one.
-        // Add the check of custom selects' values, which Form.io's validation cannot make.
-        const processors = [...Processors, ...additional, this.customSelectValidation()].filter((p) => p.name !== 'fetch' && p.name !== 'dereference');
+        // Add the check of select and radio values against their options, which Form.io makes
+        // only when a form asks, and only for the values this saves over a stored submission.
+        const stored = this.storedSubmissions?.get(submission);
+        const processors = [...Processors, ...additional, this.availableItemsValidation(stored)].filter((p) => p.name !== 'fetch' && p.name !== 'dereference');
 
         // Return the processed submission data.
         const context = await super.process(submission, auth, headers, findQuery, processors);
@@ -584,6 +687,23 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
         // Filter the "required" validation since the UAG retrieves required fields separately.
         context.scope.errors = context.scope.errors.filter((error: any) => (error.ruleName !== 'required'));
         return context;
+    }
+
+    /**
+     * Prepare a submission for saving. An update saves over the stored submission, which is
+     * loaded here (the request's handler loads it too, but does not pass it on) so that only
+     * the values the update sets or changes are checked against their options.
+     */
+    override async preSave(submission: Submission, auth: AuthRequest, headers: any = {}, findQuery: any = {}): Promise<any> {
+        const stored = submission._id ? await this.loadSubmission(String(submission._id), auth) : null;
+        if (!stored) return super.preSave(submission, auth, headers, findQuery);
+        this.storedSubmissions.set(submission, stored);
+        try {
+            return await super.preSave(submission, auth, headers, findQuery);
+        }
+        finally {
+            this.storedSubmissions.delete(submission);
+        }
     }
 
     /**
@@ -790,15 +910,15 @@ export class UAGFormInterface extends FormInterface implements FormflowForm {
                     if (component.disabled || component.persistent === false || (component.persistent as any) === 'client-only') return;
                     if (component.calculateValue && !component.allowCalculateOverride) return;
                     if (owned.has(path) || flagOn(component.properties?.uagAuthoritative)) return;
-                    const info = this.getComponentInfo(component, path, context);
-                    // A chat offers plain values (text, numbers, true or false): a select that
-                    // stores whole items, a custom select without a value property, is left to the form.
-                    if (info.options?.some((option) => isObjectLike(option.value))) {
+                    // A chat writes the values it collects into the form in the browser: a custom
+                    // select that stores whole items (it has no value property) is left to the form.
+                    if (isCustomSelect(component) && !component.valueProperty
+                        && this.customSelectOptions(component, context)?.some((option) => isObjectLike(option.stored))) {
                         result.unsupported.push({ path, label: component.label || component.key || path, required, empty });
                         return;
                     }
                     result.fields.push({
-                        ...info,
+                        ...this.getComponentInfo(component, path, context),
                         rule: this.getComponentValueRule(component, path),
                         required,
                         empty,

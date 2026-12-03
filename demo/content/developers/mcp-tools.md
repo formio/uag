@@ -155,6 +155,8 @@ Tools address fields by **data path**: the field's full key path in the submissi
 
 The UAG converts it into a submission: comma-separated strings become arrays for multi-value fields, and objects for select boxes. HTML written into a rich text field is reduced to the markup its editor keeps, as an engine's is (see [Rich text fields](./form-properties.md#rich-text-fields)); this applies to `collect_field_data`, `confirm_form_submission`, `submit_completed_form` and `submission_update`.
 
+A select or radio value must be one of the field's options, whether or not the form sets **Allow only available values** (`validate.onlyAvailableItems`): a select with static values or custom values, and a radio, refuse any other value, in `collect_field_data`, `confirm_form_submission`, `submit_completed_form` and `submission_update`, and in any save through the UAG. Only the values a request sets or changes are checked: an update keeps a stored value that has since left the options. Selects whose options come from a URL or a Form.io resource are not checked, since their options are not on the server, nor JSON selects, whose options tell the agent any value is allowed.
+
 Nested forms, Data Grids and Edit Grids are collected separately. `get_field_info` marks them **Has Nested Components**; pass their data path as `parent_path` to `get_form_fields` and `collect_field_data` to work inside them.
 
 ### `get_forms`
@@ -179,7 +181,7 @@ An overview of the fields a form needs, with each field's label, `data_path`, ty
 
 Full detail for the fields the user is answering: required or not, whether it has nested components, description, placeholder (as **Prompt**), format, options, and validation (`minLength`, `maxLength`, `pattern`, `min`, `max`). For selects fed by a URL or a resource, the options say to call `fetch_external_data`.
 
-The options of a select with custom values (`dataSrc: "custom"`) are worked out by running its code on the server, in the same sandbox as the form's other logic, with `form_data`, so options that depend on other fields are right for the data collected so far. Each option's value is what the form stores: the item's **Value Property**, or the whole item when the select has none. A value outside the options is refused, by `collect_field_data` and when the submission is saved. Code that loads its options asynchronously (a fetch, then `instance.setItems()`) cannot run on the server: the options then say they are not available, and no value is refused for the field.
+The options of a select with custom values (`dataSrc: "custom"`) are worked out by running its code on the server, in the same sandbox as the form's other logic, with `form_data`, so options that depend on other fields are right for the data collected so far. Each option's value is what the agent sends: the item's **Value Property**; for a select with none, which stores the whole item, the item's `value`, else its label (an item that is plain text is shown as itself). The UAG then stores the matching item, as the browser does: the item whose `value` matches, then the one whose label matches, in each row of a table and for each value of a multiple select. The whole item is accepted too. A value outside the options is refused. Code that loads its options asynchronously (a fetch, then `instance.setItems()`) cannot run on the server: the options then say they are not available, and no value is refused for the field.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
