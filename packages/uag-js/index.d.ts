@@ -168,6 +168,8 @@ export interface ChatOptions {
 export interface ChatForm {
     /** The conversation so far (not the greeting or notices). */
     readonly messages: ChatMessage[];
+    /** Resolves once the chat is attached, with a conversation kept by `storage` restored. `createChat` resolves after it. */
+    readonly chatReady: Promise<void>;
     /** Send a message. Resolves with the turn's response, or null when it failed or was dropped. */
     send(text: string): Promise<ChatTurnResponse | null>;
     /** Start over: clear the conversation and the values the chat wrote. */

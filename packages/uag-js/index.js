@@ -908,6 +908,8 @@
                     applying: false
                 };
                 var self = this;
+                // Resolves once the chat is attached, with a kept conversation restored.
+                this.chatReady = new Promise(function (resolve) { self.chat.markReady = resolve; });
                 // Remember the fields the person changes by hand, so a reply never overwrites them.
                 this.on('change', function (event, flags, modified) {
                     if (self.chat.applying || !modified || !event || !event.changed) return;
@@ -1086,7 +1088,11 @@
                 return Promise.resolve(attached).then(function (result) {
                     self.restoreChat();
                     self.scrollChat();
+                    self.chat.markReady();
                     return result;
+                }, function (err) {
+                    self.chat.markReady();
+                    throw err;
                 });
             }
 
@@ -1447,7 +1453,11 @@
         if (!sdk.Displays.displays.chat) sdk.Displays.addDisplay('chat', chatDisplayFor(sdk));
         var wrapper = new sdk.Form(element, undefined, Object.assign({}, options || {}));
         wrapper.instance = wrapper.create('chat');
-        return wrapper.setForm(src);
+        // Resolve with the chat attached and a kept conversation restored: how soon
+        // `setForm` resolves, relative to the attach, differs between formio.js releases.
+        return wrapper.setForm(src).then(function (chat) {
+            return chat && chat.chatReady ? chat.chatReady.then(function () { return chat; }) : chat;
+        });
     }
 
 

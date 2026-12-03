@@ -402,6 +402,10 @@ describe('@formio/uag-js chat', function () {
     });
 
     it('keeps the conversation with storage: "session", and nothing without it', async () => {
+        // Signed in before the chat is created, as on a page: the kept conversation is the user's.
+        const getToken = Formio.getToken;
+        Formio.getToken = () => 'formio-token';
+        after(() => { Formio.getToken = getToken; });
         sessionStorage.clear();
         const first = await chatWith(uagChat([reply({ reply: 'Hello Ada', patch: { name: 'Ada' } })]), { storage: 'session' });
         await first.send('I am Ada');
