@@ -563,7 +563,7 @@ request reaches the form's route -> before actions, highest priority first -> th
 2. **Ordering.** For one request, the matching instances run in two groups: `before` instances, then the operation itself, then `after` instances. Within a group they run by `priority`, highest first. For a create or an update, the operation is the forward to Form.io, a fixed step after every `before` instance, so a `before` action's changes always reach Form.io, which validates and stores them and runs its own actions on them.
 3. **Conditions.** Before each run, the instance's condition is checked: a field compared with a value, or custom JavaScript or JSONLogic. When it does not hold, the action is skipped.
 4. **Running.** The middleware gets the Express request and response:
-   - in a `before` handler, `req.submission` is the submission about to be saved. Change `req.submission`; changes made only to `req.body` are not saved;
+   - in a `before` handler, `req.submission` is the submission about to be saved. Change `req.submission`; `req.body` is the request as the client sent it;
    - in an `after` handler, `res.resource.item` is the submission as Form.io saved it, with its `_id`. When Form.io refuses the forwarded request, the caller gets Form.io's error and no `after` instance runs;
    - `req.auth` is the caller's `AuthRequest`.
 5. **Continuing.** Call `next()` to continue, or `next(error)` to stop the request with that error. A thrown error stops it too.
@@ -635,7 +635,7 @@ In a portal stage connected to the UAG, a form's list of available actions is Fo
 | Hook | Where its middleware runs |
 |---|---|
 | `before:access:<op>` | First, before the caller's access to the form is checked. Its middleware may set `req.forwardAuth`: an `AuthRequest` the submission is checked and forwarded to Form.io as instead of the caller. `req.auth` stays the caller for everything else, actions included. "Agent: Run task" uses it to create a submission on a user's behalf with an agent role. |
-| `before:submission`, `before:submission:<op>`, `before:<formName>:<op>` | After the access check (on an update, once the stored submission is loaded into `req.submission`, before the request's data replaces it), and before the `before` actions. `<op>` is `create`, `read`, `update`, `delete` or `index`. |
+| `before:submission`, `before:submission:<op>`, `before:<formName>:<op>` | After the access check, and before the `before` actions. `<op>` is `create`, `read`, `update`, `delete` or `index`. On a create or an update, `req.submission` is the submission to be saved: on an update, the stored submission with the request's data applied, and the stored one is `req.previous`. |
 | `after:<formName>:<op>`, `after:submission:<op>`, `after:submission` | After the response is prepared. |
 | `form:action`, `<handler>:form:action`, `<handler>:form:action:<method>`, `<handler>:form:<actionName>:<method>`, `<handler>:<formName>:<actionName>:<method>` | At the start of the handler group (`before` or `after`) that has a matching action instance: all of the group's action hook middleware runs first, then its actions by priority. |
 
@@ -652,6 +652,8 @@ module.exports = {
 ```
 
 `<formName>` is the form's name. Several modules can register the same hook; each one's middleware is added in order.
+
+A `before` hook changes the submission by changing `req.submission`, as above: that is what is saved. `req.body` is the request as the client sent it, and is frozen while a form's hooks run: a change to it is not made (in strict-mode code, such as TypeScript's output, it throws), and a hook that replaces it fails the request with a `500`. Read the client's request from `req.body`, and the stored submission from `req.previous`.
 
 ## The login page
 
