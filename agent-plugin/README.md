@@ -14,6 +14,7 @@ The extension is installed separately from the core library so that projects tha
 | Client | Install |
 | --- | --- |
 | Claude Code | `/plugin install formio-ai-uag@formio` — from the `formio` marketplace (`/plugin marketplace add formio/ai`). Installs the `formio-ai` core plugin with it. |
+| Claude Code, from `formio/uag` | `/plugin marketplace add formio/ai`, then `/plugin marketplace add formio/uag` and `/plugin install formio-ai-uag@formio-uag`. The core plugin comes from the `formio` marketplace, and Claude Code does not add it for you: without it the install stops with `Dependency "formio-ai@formio" (required by formio-ai-uag@formio-uag) not found`. |
 | Any skills-capable agent | `npx skills add formio/uag`, beside `npx skills add formio/ai` for the core library. |
 
 The skill checks that the core library is present before it does anything that needs it, and tells you how to install it if it is not.
