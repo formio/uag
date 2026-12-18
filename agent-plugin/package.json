@@ -1,6 +1,6 @@
 {
   "name": "@formio/ai-uag",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Form.io agentic forms extension — a skill for the Form.io Universal Agent Gateway (UAG) 2.0, installed beside the @formio/ai core library.",
   "type": "module",
   "license": "MIT",
