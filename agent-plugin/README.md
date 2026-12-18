@@ -2,7 +2,7 @@
 
 Agentic forms with the [Form.io Universal Agent Gateway (UAG)](https://github.com/formio/uag) 2.0, as an extension of the Form.io agentic coding toolset ([`formio/ai`](https://github.com/formio/ai)). It ships one skill, `formio-uag`, which tags and configures your forms for agents, designs their tasks, deploys the UAG and its model engines, and wires your application to it: conversation forms over MCP, a chat widget, forms that fill themselves in from a description, document extraction with the AI Document component, and agents that work on every submission.
 
-The extension is installed separately from the core library so that projects that never use the UAG do not carry its skill. When it is not installed, the core library's `formio-extensions` skill recognizes a UAG request and tells you how to install it. [How Form.io extensions work](https://github.com/formio/ai/tree/main/extensions#readme) explains the pattern.
+The extension is installed separately from the core library so that projects that never use the UAG do not carry its skill. When it is not installed, the core library's `formio-extensions` skill recognizes a UAG request and tells you how to install it. [How Form.io extensions work](https://github.com/formio/ai/tree/main/plugins#readme) explains the pattern.
 
 ## Requirements
 
@@ -29,4 +29,4 @@ Each prompt builds one of the [live demos](https://ai.form.io/examples) on the U
 
 ## Source
 
-The extension is developed in [`formio/ai`](https://github.com/formio/ai/tree/main/extensions/uag), where it is tested with the rest of the library, and published to npm as `@formio/ai-uag`. The copy in `formio/uag`'s `agent-plugin/` directory is synced from each published version; change it in `formio/ai`.
+The extension is developed in [`formio/ai`](https://github.com/formio/ai/tree/main/plugins/formio-ai-uag), where it is tested with the rest of the library, and published to npm as `@formio/ai-uag`. The copy in `formio/uag`'s `agent-plugin/` directory is synced from each published version; change it in `formio/ai`.
