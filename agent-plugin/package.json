@@ -1,0 +1,45 @@
+{
+  "name": "@formio/ai-uag",
+  "version": "0.0.0",
+  "description": "Form.io agentic forms extension — a skill for the Form.io Universal Agent Gateway (UAG) 2.0, installed beside the @formio/ai core library.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "formio",
+    "form.io",
+    "uag",
+    "agentic-forms",
+    "agent-skills",
+    "skills",
+    "ai-agent",
+    "claude-code",
+    "cursor"
+  ],
+  "homepage": "https://github.com/formio/ai/tree/main/extensions/uag#readme",
+  "bugs": {
+    "url": "https://github.com/formio/ai/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/formio/ai.git",
+    "directory": "extensions/uag"
+  },
+  "formioExtension": {
+    "installRepository": "formio/uag"
+  },
+  "files": [
+    ".claude-plugin",
+    ".cursor-plugin",
+    "plugin.json",
+    "assets",
+    "skills",
+    "examples",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "directory": "../../dist/extensions/uag"
+  },
+  "scripts": {}
+}
