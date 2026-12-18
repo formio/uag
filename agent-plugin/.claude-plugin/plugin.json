@@ -1,0 +1,12 @@
+{
+  "name": "formio-ai-uag",
+  "version": "0.0.0",
+  "description": "Agentic forms with the Form.io Universal Agent Gateway (UAG) 2.0 — a Form.io extension skill. Requires the formio-ai plugin, which provides the Form.io MCP server.",
+  "repository": "https://github.com/formio/ai",
+  "license": "MIT",
+  "author": {
+    "name": "Form.io"
+  },
+  "homepage": "https://form.io",
+  "icon": "./assets/formio-logo.png"
+}

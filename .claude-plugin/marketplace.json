@@ -1,0 +1,23 @@
+{
+  "name": "formio-uag",
+  "owner": {
+    "name": "Form.io",
+    "email": "support@form.io"
+  },
+  "allowCrossMarketplaceDependenciesOn": [
+    "formio"
+  ],
+  "plugins": [
+    {
+      "name": "formio-ai-uag",
+      "description": "Agentic forms with the Form.io Universal Agent Gateway (UAG) 2.0 — an extension of formio-ai, which it installs alongside.",
+      "source": "./agent-plugin",
+      "dependencies": [
+        {
+          "name": "formio-ai",
+          "marketplace": "formio"
+        }
+      ]
+    }
+  ]
+}
