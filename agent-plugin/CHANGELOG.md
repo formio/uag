@@ -1,5 +1,15 @@
 # @formio/ai-uag
 
+## 1.1.0
+
+### Minor Changes
+
+- 294e32c: Install the plugins in Codex and GitHub Copilot. The repository now carries a marketplace index for each — `.agents/plugins/marketplace.json` for Codex and `.github/plugin/marketplace.json` for the GitHub Copilot CLI and VS Code — beside the Claude Code and Cursor ones, and each plugin's `plugin.json` carries its Codex listing (display name, descriptions, default prompts, logo and policy links) under `extensions["com.openai"]`. Both clients read the vendor-neutral Agent Plugins `plugin.json`, so no new manifest is added. The README gives every client's install steps and what each install delivers.
+
+### Patch Changes
+
+- 0e589d5: The Agent API relay example keeps running when a client disconnects mid-stream, and two links in the workflow guidance point at the right section.
+
 ## 1.0.1
 
 ### Patch Changes

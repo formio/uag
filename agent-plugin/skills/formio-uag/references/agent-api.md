@@ -256,6 +256,7 @@ When a browser must not hold a credential the UAG accepts — a public form that
 // server.mjs — UAG_URL, FORM_PATH and ADMIN_KEY come from the server's own environment.
 import express from 'express';
 import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 
 const { PORT = 8080, UAG_URL, FORM_PATH, ADMIN_KEY } = process.env;
 const TASK = 'triage';
@@ -287,8 +288,12 @@ app.post('/api/agent/extract', async (req, res) => {
   res.set('Content-Type', response.headers.get('content-type') || 'application/json');
   res.set('Cache-Control', 'no-cache');
   res.set('X-Accel-Buffering', 'no');   // keep proxies from buffering the stream
-  if (response.body) Readable.fromWeb(response.body).pipe(res);
-  else res.end();
+  if (!response.body) return void res.end();
+  try {
+    await pipeline(Readable.fromWeb(response.body), res);
+  } catch {
+    // The client left or the UAG dropped the stream; pipeline has closed both ends.
+  }
 });
 
 app.listen(PORT);
