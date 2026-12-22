@@ -13,15 +13,18 @@ The extension is installed separately from the core library so that projects tha
 
 | Client | Install |
 | --- | --- |
-| Claude Code | `/plugin install formio-ai-uag@formio` — from the `formio` marketplace (`/plugin marketplace add formio/ai`). Installs the `formio-ai` core plugin with it. |
-| Claude Code, from `formio/uag` | `/plugin marketplace add formio/ai`, then `/plugin marketplace add formio/uag` and `/plugin install formio-ai-uag@formio-uag`. The core plugin comes from the `formio` marketplace, and Claude Code does not add it for you: without it the install stops with `Dependency "formio-ai@formio" (required by formio-ai-uag@formio-uag) not found`. |
+| Claude Code | `/plugin install formio-ai-uag@formio` — from the `formio` marketplace (`/plugin marketplace add https://github.com/formio/ai.git`). Installs the `formio-ai` core plugin with it. |
+| Claude Code, from `formio/uag` | `/plugin marketplace add https://github.com/formio/ai.git`, then `/plugin marketplace add https://github.com/formio/uag.git` and `/plugin install formio-ai-uag@formio-uag`. The core plugin comes from the `formio` marketplace, and Claude Code does not add it for you: without it the install stops with `Dependency "formio-ai@formio" (required by formio-ai-uag@formio-uag) not found`. Use this route or the one above, not both: each installs its own copy of the skill. |
+| Codex | `codex plugin add formio-ai-uag@formio`, after `codex plugin marketplace add formio/ai` and `codex plugin add formio-ai@formio`. |
+| GitHub Copilot CLI | `copilot plugin install formio-ai-uag@formio`, after `copilot plugin marketplace add formio/ai` and `copilot plugin install formio-ai@formio`. |
+| Cursor, VS Code, Kiro | Follow that client's section of the [`formio/ai` install steps](https://github.com/formio/ai#option-2-agent-plugin-installation) for `formio-ai`, then add `formio-ai-uag` the same way. |
 | Any skills-capable agent | `npx skills add formio/uag`, beside `npx skills add formio/ai` for the core library. |
 
 The skill checks that the core library is present before it does anything that needs it, and tells you how to install it if it is not.
 
 ## Examples
 
-Each prompt builds one of the [live demos](https://ai.form.io/examples) on the UAG's site. The UAG's own documentation is at [ai.form.io/developers](https://ai.form.io/developers).
+Each prompt builds a feature shown in the [live demos](https://formio.github.io/uag/examples) on the UAG's site. The UAG's own documentation is at [formio.github.io/uag/developers](https://formio.github.io/uag/developers).
 
 - [A claim wizard that fills itself in](./examples/claim-formflow.md) — Agent Input decides the wizard's pages and prefills them; the server re-decides before the save.
 - [Two agents that review every application](./examples/admissions-workflow.md) — chained "Agent: Run task" actions with an agent role and owned fields.
