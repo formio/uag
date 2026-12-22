@@ -1,6 +1,6 @@
 {
   "name": "formio-ai-uag",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Agentic forms with the Form.io Universal Agent Gateway (UAG) 2.0: agent-ready forms, tasks, the chat widget, Agentic Formflow, Run task workflows, and UAG deployment. An extension of the formio-ai plugin, which provides the Form.io MCP server.",
   "author": {
     "name": "Form.io",

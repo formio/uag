@@ -24,7 +24,7 @@ An agentic workflow runs a form's task on a submission with no person in the loo
 | A form tagged `uag` with at least one task | The criteria, and the fields the task fills ([tasks.md](./tasks.md)). |
 | An engine on the UAG | For example `UAG_ENGINES=claude` with `CLAUDE_API_KEY` ([deployment.md](./deployment.md)). |
 | A license, or a hosted project | Without one, a run before the save refuses the submission with `403` (`code: "license_required"`) and a run after the save fails and is logged. |
-| Submissions sent to the UAG | Run task runs only for submissions the UAG receives: through its submission API (`{form}/submission` on the UAG), its MCP tools, or `@formio/uag-js`. A client other than formio.js points its project URL at the UAG for the forms it saves: the UAG's root for Open Source, `{uagUrl}/{projectName}` for an Enterprise or hosted project. A formio.js application keeps its project URL on Form.io and lets `@formio/uag-js` route the `uag` forms ([uag-js.md](./uag-js.md#what-goes-where)). A submission sent straight to Form.io runs no task. |
+| Submissions sent to the UAG | Run task runs only for submissions the UAG receives: through its submission API (`{form}/submission` on the UAG), its MCP tools, or `@formio/uag-js`. A client other than formio.js points its project URL at the UAG for the forms it saves: the UAG's root for Open Source, `{uagUrl}/{projectName}` for an Enterprise or hosted project. A formio.js application keeps its project URL on Form.io and lets `@formio/uag-js` route the `uag` forms ([uag-js.md](./uag-js.md#what-it-changes-and-what-it-does-not)). A submission sent straight to Form.io runs no task. |
 
 ## How a submission flows through the UAG
 
