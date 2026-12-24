@@ -33,7 +33,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.16.0",
+    "@anthropic-ai/sdk": "1.17.0",
     "@formio/uag-sdk": "^2.1.0"
   },
   "devDependencies": {
