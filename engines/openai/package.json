@@ -43,7 +43,7 @@
   },
   "dependencies": {
     "@formio/uag-sdk": "^2.1.0",
-    "openai": "7.69.0"
+    "openai": "7.71.0"
   },
   "devDependencies": {
     "chai": "^6.3.0",
